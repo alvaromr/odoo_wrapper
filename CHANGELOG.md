@@ -5,6 +5,8 @@ Los cambios que nota quien usa las herramientas, por versión. El formato sigue
 
 ## [Unreleased]
 
+## [1.1.2] - 2026-12-14
+
 ### Corregido
 
 - El panel ya no vuelve a pedir el inicio de sesión tras entrar bien cuando otra web de `localhost` ha dejado en el
@@ -52,7 +54,8 @@ Los cambios que nota quien usa las herramientas, por versión. El formato sigue
 
 Primera versión publicada: CLI de fichaje, panel de horas, vista de gestión, avisos por Discord y hoja de avisos.
 
-[Unreleased]: https://github.com/alvaromr/odoo_wrapper/compare/v1.1.1...HEAD
+[Unreleased]: https://github.com/alvaromr/odoo_wrapper/compare/v1.1.2...HEAD
+[1.1.2]: https://github.com/alvaromr/odoo_wrapper/compare/v1.1.1...v1.1.2
 [1.1.1]: https://github.com/alvaromr/odoo_wrapper/compare/v1.1.0...v1.1.1
 [1.1.0]: https://github.com/alvaromr/odoo_wrapper/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/alvaromr/odoo_wrapper/releases/tag/v1.0.0
