@@ -6,6 +6,9 @@ Login and sessions
   (HttpOnly, SameSite=Lax, Secure over TLS, Max-Age 400 days). The password is never stored. Every later
   request forwards that cookie to Odoo, so each browser holds its own session. config.json keeps url, db
   and user only.
+- The Cookie header is split by hand, not with http.cookies: a browser sends localhost's cookies to every port, so
+  other local sites' come along, and SimpleCookie drops the whole header, or raises, on one it finds malformed. The
+  login then succeeded and the next page asked for it again.
 - Whether a session may read other people (client.sees_others, behind /api/team and /api/personal?employee)
   and whether it may change punches (client.edits_punches, Odoo's own access rights on hr.attendance) are
   remembered per session for SEES_TTL, half an hour: each was one more Odoo call on every request and
@@ -118,7 +121,6 @@ import time
 from collections.abc import Mapping, Sequence
 from datetime import date, datetime
 from email.message import Message
-from http.cookies import SimpleCookie
 from http.server import BaseHTTPRequestHandler
 from typing import Callable, TypedDict, TypeVar
 from urllib.parse import parse_qsl
@@ -201,9 +203,9 @@ def new_client(session_id: str) -> OdooClient:
 
 def session_cookie(headers: Message[str, str], name: str = COOKIE_NAME) -> str:
     """Return a cookie of the request when it holds only session characters, else nothing."""
-    sent = headers.get("Cookie")  # pragma: no mutate - header names ignore case
-    morsel = SimpleCookie(sent).get(name)
-    value = morsel.value if morsel else ""
+    sent = headers.get("Cookie") or ""  # pragma: no mutate - header names ignore case
+    pairs = (cookie.partition("=") for cookie in sent.split(";"))
+    value = {key.strip(): value.strip() for key, _, value in pairs}.get(name, "")
     return value if set(value) <= SESSION_CHARS else ""
 
 

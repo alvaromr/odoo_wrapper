@@ -130,8 +130,25 @@ class SessionTest(unittest.TestCase):
         self.assertEqual(sv.session_cookie(self.cookie("abc-DEF_09")), "abc-DEF_09")
         every = "".join(sorted(sv.SESSION_CHARS))
         self.assertEqual(sv.session_cookie(self.cookie(every)), every)
-        for value in ("", "a b", "a;b", 'a"b', "ñ", "a.b", None):
+        for value in ("", "a b", "a=b", 'a"b', "ñ", "a.b", None):
             self.assertEqual(sv.session_cookie(self.cookie(value)), "", value)
+
+    def test_the_cookies_of_other_sites_on_localhost_never_hide_the_session(self):
+        for other in (
+            'a={"x":1}',
+            "a=x y",
+            "a b=1",
+            "bare",
+            "a=ñ",
+            "a@b=1",
+            "a/b=1",
+            "=x",
+            "path=/x",
+            f"x{sv.COOKIE_NAME}=no",
+        ):
+            for sent in (f"{other}; {sv.COOKIE_NAME}=sid", f"{sv.COOKIE_NAME}=sid; {other}"):
+                with self.subTest(sent):
+                    self.assertEqual(sv.session_cookie({"Cookie": sent}), "sid")
 
     def test_nothing_is_valid_without_a_configuration(self):
         odoo = ServerOdoo()

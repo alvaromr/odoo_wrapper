@@ -5,6 +5,11 @@ Los cambios que nota quien usa las herramientas, por versión. El formato sigue
 
 ## [Unreleased]
 
+### Corregido
+
+- El panel ya no vuelve a pedir el inicio de sesión tras entrar bien cuando otra web de `localhost` ha dejado en el
+  navegador una cookie con un formato inesperado.
+
 ## [1.1.1] - 2026-11-04
 
 ### Corregido
