@@ -1,7 +1,7 @@
 # Windows installs a bundle of python.org's Python, not the package through uv
 
 - **Status:** accepted, decided on 2026-12-16 by the agent coordinating the work on the owner's direction (a
-  self-contained Windows install); publishing waits for the owner's approval.
+  self-contained Windows install); approved by the owner for publishing in 1.2.0.
 - **Practice departed from:** one way to install and update on every system, and a release that is only a tag of
   the source (`release.md`, "Choose the distribution channel by cost and requirements, and record the decision").
 - **Value not at stake:** safety. What runs is still the reviewed code of one release, downloaded from GitHub over
