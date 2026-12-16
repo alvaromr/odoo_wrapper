@@ -32,6 +32,7 @@ src/odoo_wrapper/
   autostart.py       the login entry `--autostart` registers on each system
   updates.py         whether GitHub holds a newer release than this version, for the pages' banner, and
                      «Actualizar ahora»: installing it with uv and restarting into it
+  windows.py         what Windows' refusals tell the user: an access denied and what may have blocked it
   qr.py              hand-written QR encoder
   static/            dashboard.html, team.html (the management view at /gestion), login.html, style.css
                      (design tokens) and each page's own .css, manifest.json and icon.svg (installable page),
@@ -68,7 +69,8 @@ Don't duplicate — each fact has one home:
   how the recipient is found), `state.py` (the shared state),
   `lan.py` (phone access and its certificate), `process.py` (log, self-restart, ports, how it is launched),
   `autostart.py` (the login entry on each system), `updates.py` (where the version lives, how it is compared, how
-  often GitHub is asked, and how each kind of install is updated), `cli.py` (the commands),
+  often GitHub is asked, and how each kind of install is updated), `windows.py` (how a refusal is
+  explained), `cli.py` (the commands),
   `sheets.py` (why gws, and how little is asked of it),
   each file in `static/js/` (shared state, reload policy, buttons, alarms…), `static/style.css` (palette and
   how breaks are drawn), `qr.py` (the encoder and how to verify it).

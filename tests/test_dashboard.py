@@ -28,6 +28,7 @@ from odoo_wrapper import client as c
 from odoo_wrapper import dashboard as d
 from odoo_wrapper import process as pr
 from odoo_wrapper import server as sv
+from odoo_wrapper.windows import DENIED
 
 STAMP = re.compile(r"^\d{4}-\d\d-\d\d \d\d:\d\d:\d\d ", re.MULTILINE)
 LOOPBACK = "127.0.0.1"
@@ -265,6 +266,14 @@ class MainTest(unittest.TestCase):
             self.commands.errors = {"systemctl": error}
             self.assertEqual(self.fails("--autostart", "on", tty=False), "")
             self.assertEqual(self.errors, f"ERROR: no se pudo cambiar el arranque al iniciar sesión: {error}\n")
+        denied = PermissionError(13, "Acceso denegado")
+        denied.winerror = 5
+        self.commands.errors = {"systemctl": denied}
+        self.fails("--autostart", "on", tty=False)
+        self.assertEqual(
+            self.errors,
+            f"ERROR: no se pudo cambiar el arranque al iniciar sesión: [Errno 13] Acceso denegado. {DENIED}\n",
+        )
 
     def test_the_first_start_after_an_update_moves_the_login_entry_and_says_so(self):
         self.stale_unit()

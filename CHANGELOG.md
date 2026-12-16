@@ -5,6 +5,11 @@ Los cambios que nota quien usa las herramientas, por versión. El formato sigue
 
 ## [Unreleased]
 
+### Corregido
+
+- Cuando Windows deniega un acceso, el error dice qué puede haberlo bloqueado (otra app desde la que se ejecutó, como
+  la app de escritorio de Claude, o un programa de seguridad, como un antivirus) y qué hacer.
+
 ## [1.1.2] - 2026-12-14
 
 ### Corregido

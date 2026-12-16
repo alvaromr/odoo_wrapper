@@ -12,6 +12,7 @@ itself at its top:
   process.py     log, self-restart on source or network changes, port check
   autostart.py   what --autostart registers so the dashboard starts at login, on each system
   updates.py     whether GitHub holds a newer release, and installing it, asked for by the pages through server.py
+  windows.py     what an error from Windows tells the user
   cli.py         the CLI, whose Odoo session is kept alive from here
 
 The page is documented at the top of each file in static/js/ and of static/style.css, the QR
@@ -31,7 +32,7 @@ import webbrowser
 from http.server import ThreadingHTTPServer
 from typing import NoReturn
 
-from odoo_wrapper import __version__, autostart, cli, lan, process, server
+from odoo_wrapper import __version__, autostart, cli, lan, process, server, windows
 from odoo_wrapper.client import STATE_DIR, read_config
 
 USAGE = f"""Uso: odoo-dashboard [--host <ip>] [--open]
@@ -114,7 +115,7 @@ def switch_autostart(choice: str | None) -> NoReturn:
     try:
         (autostart.turn_on if choice == "on" else autostart.turn_off)()
     except (OSError, subprocess.CalledProcessError) as error:
-        print(f"ERROR: no se pudo cambiar el arranque al iniciar sesión: {error}", file=sys.stderr)
+        print(f"ERROR: no se pudo cambiar el arranque al iniciar sesión: {windows.explain(error)}", file=sys.stderr)
         sys.exit(1)
     print(AUTOSTART_DONE[choice])
     sys.exit(0)
@@ -127,7 +128,7 @@ def follow_update() -> None:
         autostart.follow()
     except (OSError, subprocess.CalledProcessError) as error:
         log.warning(
-            f"No se pudo mover el arranque al iniciar sesión a esta instalación: {error}. "
+            f"No se pudo mover el arranque al iniciar sesión a esta instalación: {windows.explain(error)}. "
             "Ejecuta odoo-dashboard --autostart on"
         )
 
