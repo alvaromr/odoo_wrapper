@@ -31,6 +31,9 @@ Los cambios que nota quien usa las herramientas, por versión. El formato sigue
   reinicie solo: el reinicio podía dejar abierta una conexión del navegador que ya nadie atendía.
 - Dos paneles arrancados a la vez ya no acaban con un error ininteligible en el registro: el segundo dice que ya hay
   un panel en marcha, como cuando se arranca después.
+- En Windows, `odoo-dashboard --autostart on` ya no falla con «El sistema no puede encontrar el archivo
+  especificado» en una cuenta cuyo registro no tiene aún la clave de los programas que arrancan al iniciar sesión:
+  la crea.
 
 ## [1.1.2] - 2026-12-14
 

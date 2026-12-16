@@ -165,7 +165,7 @@ class WindowsTest(AutostartCase):
             KEY_SET_VALUE=2,
             KEY_QUERY_VALUE=1,
             REG_SZ=1,
-            OpenKey=MagicMock(),
+            CreateKeyEx=MagicMock(),
             SetValueEx=Mock(),
             DeleteValue=Mock(),
             QueryValueEx=Mock(),
@@ -183,13 +183,13 @@ class WindowsTest(AutostartCase):
         for switch in (self.on, self.off):
             with self.assertRaises(au.windows.PackagedAppError):
                 switch("win32")
-        self.winreg.OpenKey.assert_not_called()
+        self.winreg.CreateKeyEx.assert_not_called()
         self.popen.assert_not_called()
 
-    def test_on_sets_the_run_value_and_starts_it_detached(self):
+    def test_on_sets_the_run_value_in_the_key_opened_or_created_and_starts_it_detached(self):
         self.on("win32")
-        self.winreg.OpenKey.assert_called_once_with("HKCU", au.RUN_KEY, 0, 2)
-        key = self.winreg.OpenKey.return_value.__enter__.return_value
+        self.winreg.CreateKeyEx.assert_called_once_with("HKCU", au.RUN_KEY, 0, 2)
+        key = self.winreg.CreateKeyEx.return_value.__enter__.return_value
         self.winreg.SetValueEx.assert_called_once_with(key, au.RUN_VALUE, 0, 1, subprocess.list2cmdline(au.command()))
         self.assertEqual(self.popen.call_args.args[0], au.command())
         self.assertEqual(
@@ -199,7 +199,7 @@ class WindowsTest(AutostartCase):
 
     def test_off_deletes_the_value_and_tolerates_its_absence(self):
         self.off("win32")
-        key = self.winreg.OpenKey.return_value.__enter__.return_value
+        key = self.winreg.CreateKeyEx.return_value.__enter__.return_value
         self.winreg.DeleteValue.assert_called_once_with(key, au.RUN_VALUE)
         self.winreg.DeleteValue.side_effect = FileNotFoundError
         self.off("win32")
@@ -211,8 +211,8 @@ class WindowsTest(AutostartCase):
             self.winreg.SetValueEx.assert_not_called()
             self.winreg.QueryValueEx.side_effect = None
             au.follow()
-        self.winreg.OpenKey.assert_called_with("HKCU", au.RUN_KEY, 0, 3)
-        key = self.winreg.OpenKey.return_value.__enter__.return_value
+        self.winreg.CreateKeyEx.assert_called_with("HKCU", au.RUN_KEY, 0, 3)
+        key = self.winreg.CreateKeyEx.return_value.__enter__.return_value
         self.winreg.QueryValueEx.assert_called_with(key, au.RUN_VALUE)
         self.winreg.SetValueEx.assert_called_once_with(key, au.RUN_VALUE, 0, 1, subprocess.list2cmdline(au.command()))
         self.popen.assert_not_called()

@@ -4,7 +4,8 @@
   `systemd --user` unit on Linux (any system that is neither of the other two), a value under HKCU's Run key
   on Windows. macOS and Windows have run it (AGENTS.md, known limitations); Linux is supported by reading.
   On Windows a Run value, never a scheduled task: security software may block schtasks.exe itself, while a Run
-  value is written with no program of its own.
+  value is written with no program of its own. Not every profile has the Run key, so it is created where missing
+  (CreateKeyEx, which opens it where it exists).
 - On Windows `on` and `off` refuse inside a packaged app, such as the Claude desktop app, whose container would
   keep the Run key's change to itself (windows.refuse_packaged).
 - The entry runs process.launch_command() with no arguments: the interpreter running now, so the same entry
@@ -168,8 +169,8 @@ def registry() -> ModuleType:
 
 
 def run_key(winreg: ModuleType) -> AbstractContextManager[object]:
-    """Open the user's Run key for writing."""
-    key: AbstractContextManager[object] = winreg.OpenKey(winreg.HKEY_CURRENT_USER, RUN_KEY, 0, winreg.KEY_SET_VALUE)
+    """Open the user's Run key for writing, creating it where it is missing."""
+    key: AbstractContextManager[object] = winreg.CreateKeyEx(winreg.HKEY_CURRENT_USER, RUN_KEY, 0, winreg.KEY_SET_VALUE)
     return key
 
 
@@ -194,7 +195,7 @@ def windows_follow() -> None:
     """Point an existing Run entry at this install."""
     winreg = registry()
     access = winreg.KEY_SET_VALUE | winreg.KEY_QUERY_VALUE
-    with winreg.OpenKey(winreg.HKEY_CURRENT_USER, RUN_KEY, 0, access) as key:
+    with winreg.CreateKeyEx(winreg.HKEY_CURRENT_USER, RUN_KEY, 0, access) as key:
         try:
             winreg.QueryValueEx(key, RUN_VALUE)
         except FileNotFoundError:
