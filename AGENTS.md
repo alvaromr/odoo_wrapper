@@ -31,9 +31,10 @@ src/odoo_wrapper/
   process.py         log, self-restart on source or network changes, port check
   autostart.py       the login entry `--autostart` registers on each system
   updates.py         whether GitHub holds a newer release than this version, for the pages' banner, and
-                     «Actualizar ahora»: installing it with uv and restarting into it
-  windows.py         what Windows' refusals tell the user: a packaged app's container, which nothing writes
-                     into, and an access denied, with what may have blocked it
+                     «Actualizar ahora»: installing it with uv, or the Windows bundle, and restarting into it
+  windows.py         the Windows bundle (python.org's embeddable Python with the package, no uv): installing
+                     it and its commands; and what Windows' refusals, a packaged app or an access denied, tell
+                     the user
   qr.py              hand-written QR encoder
   static/            dashboard.html, team.html (the management view at /gestion), login.html, style.css
                      (design tokens) and each page's own .css, manifest.json and icon.svg (installable page),
@@ -44,8 +45,10 @@ src/odoo_wrapper/
                      teamstate.js hold each page's state. theme.js, the colour theme, is the one classic script,
                      loaded from every page's <head>. Served at /<name>.css and /js/<name>
 tests/               unittest + Vitest tests, and report_coverage.py, the Python suite with its coverage
-scripts/             check.py (the gate), fix.py, mutate.py, audit.py, smoke.py and release.py, and tools/, their
-                     Python tools locked; see below
+scripts/             check.py (the gate), fix.py, mutate.py, audit.py, smoke.py, bundle.py (builds the Windows
+                     bundle) and release.py, and tools/, their Python tools locked; see below
+install.ps1          the Windows install, run from GitHub's main by the README's one command
+.github/workflows/   windows.yml: the Windows bundle built, installed and run on Windows on every push of dev
 package.json         the gate's Node tools (Biome, TypeScript, Vitest) and StrykerJS, locked in pnpm-lock.yaml; never
                      the package's: it ships none. vitest.config.mjs runs the page's suite and its coverage
 .githooks/           pre-commit: runs the gate before each commit, on what the commit holds; commit-msg: refuses a
@@ -70,8 +73,8 @@ Don't duplicate — each fact has one home:
   how the recipient is found), `state.py` (the shared state),
   `lan.py` (phone access and its certificate), `process.py` (log, self-restart, ports, how it is launched),
   `autostart.py` (the login entry on each system), `updates.py` (where the version lives, how it is compared, how
-  often GitHub is asked, and how each kind of install is updated), `windows.py` (how a refusal is
-  explained), `cli.py` (the commands),
+  often GitHub is asked, and how each kind of install is updated), `windows.py` (why a bundle on Windows, how it
+  installs, and how a refusal is explained), `cli.py` (the commands),
   `sheets.py` (why gws, and how little is asked of it),
   each file in `static/js/` (shared state, reload policy, buttons, alarms…), `static/style.css` (palette and
   how breaks are drawn), `qr.py` (the encoder and how to verify it).
@@ -93,8 +96,10 @@ Read the header of a module before touching it.
    is why `qr.py` is hand-written instead of pulling `segno`/`qrencode`. A dependency needs the user's explicit
    agreement, not an assumption that it is more convenient. Two have it: the `gws` CLI, an external program that
    only `odoo notices` runs, for the Google sign-in and nothing else (the header of `sheets.py` says why); and
-   uv, the installer the README sends users to, which afterwards runs only when the dashboard's «Actualizar
-   ahora» installs a new release (`updates.py`), and is never required to run from the repo. That button also
+   uv, the installer the README sends users to on macOS and Linux, which afterwards runs only when the
+   dashboard's «Actualizar ahora» installs a new release (`updates.py`), and is never required to run from the
+   repo. On Windows the release's bundle carries python.org's own embeddable Python instead, which is no
+   dependency of the package but its interpreter (`windows.py`). That button also
    runs the `claude` CLI, when it is there and has the plugin, to update the skills; nothing needs it.
 2. **Start the dashboard only through `bin/odoo-dashboard` or the login entry of the development install
    (below), and only if nothing listens on port 8931 yet.**
@@ -181,6 +186,9 @@ python3 scripts/release.py --dry-run   # the checks, and the commands it would r
 python3 scripts/release.py             # pushes dev, installs it from GitHub, moves main to it, tags it vX.Y.Z, releases it
 ```
 
+Each release also carries the Windows bundle, which the push of `dev` builds and tries on Windows on GitHub Actions
+(`.github/workflows/windows.yml`); the script publishes that build, and only once that run has passed.
+
 Its header lists what it checks before anything leaves the machine, and in what order it goes. A tag is never moved
 or reused; a broken release is fixed by the next one. GitHub enforces it: a ruleset of the repo («Release tags are
 immutable», in Settings › Rules) refuses to move or delete a `v*` tag, to anyone, the owner included.
@@ -199,7 +207,9 @@ python3 scripts/fix.py                   # formats and applies the tools' safe f
 
 Every tool the checks use is pinned to one exact version, and locked with everything it pulls in: the Python ones
 in `scripts/tools/*.in`, compiled with hashes into the `.txt` beside each, and the Node ones in `package.json`, locked
-in `pnpm-lock.yaml`. None of them reaches the users, whose install needs only uv and Python. setuptools, pinned in
+in `pnpm-lock.yaml`. None of them reaches the users, whose install needs only uv and Python, or nothing at all on
+Windows, where the bundle carries python.org's embeddable Python, pinned with its hash in `scripts/bundle.py` and
+moved as any pin. setuptools, pinned in
 `pyproject.toml`, does: it builds the package on the user's machine, with the user's Python, so it moves only as
 far as its last release that runs on the oldest Python the package supports. The pins move forward rather than
 freeze: when one is behind its latest stable release (the latest LTS for Node), move it in its own commit, once
@@ -263,6 +273,11 @@ Never press «Actualizar ahora», nor POST `/api/update`, on a user's install to
 install and restarts their dashboard for real (the development install refuses it). It is tested with uv,
 the restart and the system calls mocked; by hand, run the uv command it builds (`updates.install`) with
 `UV_TOOL_DIR` and `UV_TOOL_BIN_DIR` in the scratchpad and start the result with `--help`.
+
+The Windows bundle cannot run on a Mac. `python3 scripts/bundle.py` builds it, and the push of `dev` tries it on
+Windows (`.github/workflows/windows.yml`, its header lists what); read that run before releasing a change to
+`windows.py`, `install.ps1` or `scripts/bundle.py`. On a real Windows machine, install it with the README's command,
+which writes the login entry and the PATH for real.
 
 To verify `qr.py`, decode its output rather than diffing the matrix against a reference library (its header
 says why, and names the `swift`/Vision recipe).
@@ -340,7 +355,12 @@ Don't re-investigate these from scratch:
   and `--autostart on` (the Run key, and the dashboard answering on 8931) work. Login, two-factor, punching,
   breaks, the phone mode with openssl, `odoo notices` and the management view are still unreported. The
   first report from Linux is the test.
+- **Security software on Windows may block a program for its publisher or for what it does**: an interpreter
+  without a signed publisher, such as the one uv brings, and `schtasks.exe` itself, which creates scheduled tasks.
+  Hence the Windows bundle, whose `python.exe` and `pythonw.exe` are python.org's, signed by the Python Software
+  Foundation, and the Run key, never a scheduled task (`docs/decisions/0004-windows-bundle.md`). What such software
+  still blocks is up to whoever manages it; the tools only say what may have blocked an access (`windows.py`).
 - **Run inside a packaged (MSIX) app on Windows, such as the Claude desktop app, nothing exists outside that
   app**, as README.md § Getting started tells users: Windows keeps what it writes under AppData and in the Run key
   in the app's own copy, and answers some writes with access denied, uv's install of Python among them.
-  `--autostart` and «Actualizar ahora» refuse there and say why (`windows.py`). Not a fault of the code.
+  Installing, `--autostart` and «Actualizar ahora» refuse there and say why (`windows.py`). Not a fault of the code.

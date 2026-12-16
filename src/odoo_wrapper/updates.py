@@ -16,7 +16,11 @@
   says why the check failed.
 
 «Actualizar ahora» (install)
-- It leaves the user's install as the README's, whatever it was before: `uv tool install --force` from
+- The Windows bundle (windows.py) is updated from the latest release's zip (BUNDLE), with no uv: downloaded
+  beside the folder running, unpacked to the new version's own folder, the launchers pointed at it, older
+  folders pruned, and a restart into its pythonw.exe, as below. The folder running is never written to, so
+  nothing is held and no helper is needed, even on Windows.
+- Any other install is left as the README's, whatever it was before: `uv tool install --force` from
   GitHub's main (SOURCE), never `uv tool upgrade`, which follows whatever source the install came from (a
   folder, a branch). A uv tool install is replaced where it is: its receipt beside the interpreter
   (uv-receipt.toml) gives the tools folder (UV_TOOL_DIR) and where its commands went (UV_TOOL_BIN_DIR), so a
@@ -24,9 +28,10 @@
   ones, which the login entry would not even have in its environment. A copy run from the launchers in bin/
   gets the README's install, in uv's default folders. The Python is the version running now, so nothing
   else changes under the user.
-- how() tells the page what to offer: "auto", the button; "git", for the development install (an editable
-  receipt), never replaced since that would leave the working copy; "manual", the commands, when uv is
-  nowhere to be found.
+- how() tells the page what to offer: "auto" and "bundle", the button, though off the machine a bundle is
+  told to press it there rather than given uv's command, which it has not; "git", for the development
+  install (an editable receipt), never replaced since that would leave the working copy; "manual", the
+  commands, when uv is nowhere to be found.
 - uv and claude are looked for on the PATH and then where their installers put them (HOMES under the home
   folder, then SYSTEM_BINS): the login entry starts the dashboard with the system's PATH, which lacks
   ~/.local/bin.
@@ -66,13 +71,16 @@ import threading
 import time
 import urllib.error
 import urllib.request
+import zipfile
 from collections.abc import Mapping, Sequence
+from contextlib import suppress
 from typing import TypedDict, cast
 
 from odoo_wrapper import __version__, process, windows
 
 REPO = "alvaromr/odoo_wrapper"
 LATEST = f"https://api.github.com/repos/{REPO}/releases/latest"
+BUNDLE = f"https://github.com/{REPO}/releases/latest/download/{windows.ASSET}"
 SOURCE = f"git+https://github.com/{REPO}"
 TOOL = "odoo-wrapper"
 RECEIPT = "uv-receipt.toml"
@@ -238,7 +246,9 @@ def receipt() -> str:
 
 
 def how() -> str:
-    """Tell the page how this install is updated: auto, git or manual."""
+    """Tell the page how this install is updated: bundle, auto, git or manual."""
+    if windows.bundle_folder():
+        return "bundle"
     if "editable =" in receipt():
         return "git"
     return "auto" if find("uv") else "manual"
@@ -279,8 +289,8 @@ def run_uv(command: Sequence[str], env: Mapping[str, str], installed: str) -> st
 
 
 def install(args: Sequence[str], port: int) -> tuple[int, Mapping[str, object]]:
-    """Install the latest release with uv, update the skills and restart into it; answer (status, payload)."""
-    if how() != "auto":
+    """Install the latest release, update the skills and restart into it; answer (status, payload)."""
+    if how() not in ("auto", "bundle"):
         return 409, {"error": "Esta instalación no se actualiza desde aquí: pídeselo a tu agente"}
     if sys.platform == "win32":
         try:
@@ -290,7 +300,8 @@ def install(args: Sequence[str], port: int) -> tuple[int, Mapping[str, object]]:
     free = _installing.acquire(blocking=False)  # pragma: no mutate - None does not block either
     if not free:
         return 409, {"error": "Ya se está instalando una actualización"}
-    return install_uv(args, port)
+    folder = windows.bundle_folder()
+    return install_bundle(folder, args) if folder else install_uv(args, port)
 
 
 def install_uv(args: Sequence[str], port: int) -> tuple[int, Mapping[str, object]]:
@@ -323,6 +334,39 @@ def install_uv(args: Sequence[str], port: int) -> tuple[int, Mapping[str, object
         return 502, {"error": f"uv no pudo instalarla: {failure}"}
     log.info(f"Actualización instalada en {installed}: reiniciando…")
     threading.Timer(RESTART_DELAY, process.restart, [args, installed]).start()
+    return 200, {"ok": True, "skills": skills}
+
+
+def download(url: str, path: str) -> None:
+    """Save what a URL answers into a file."""
+    request = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})  # pragma: no mutate - names ignore case
+    try:
+        with urllib.request.urlopen(request, timeout=TIMEOUT) as response, open(path, "wb") as f:
+            shutil.copyfileobj(response, f)
+    except urllib.error.HTTPError as error:
+        with error:
+            raise
+
+
+def install_bundle(folder: str, args: Sequence[str]) -> tuple[int, Mapping[str, object]]:
+    """Install the latest Windows bundle beside the one in folder, update the skills and restart into it."""
+    root = os.path.dirname(folder)
+    archive = os.path.join(root, f"{windows.STAGING}{os.getpid()}.zip")
+    skills = update_skills()
+    try:
+        download(BUNDLE, archive)
+        new = windows.unpack(archive, root)
+        windows.write_launchers(root, new)
+    except (OSError, ValueError, zipfile.BadZipFile) as error:
+        _installing.release()
+        log.error(f"No se pudo instalar la actualización: {windows.explain(error)}")
+        return 502, {"error": f"No se pudo instalar: {windows.explain(error)}"}
+    finally:
+        with suppress(FileNotFoundError):
+            os.remove(archive)
+    windows.prune(root, (new, folder))
+    log.info(f"Actualización instalada en {new}: reiniciando…")
+    threading.Timer(RESTART_DELAY, process.restart, [args, os.path.join(new, "pythonw.exe")]).start()
     return 200, {"ok": True, "skills": skills}
 
 

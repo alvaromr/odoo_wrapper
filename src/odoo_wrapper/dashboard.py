@@ -12,7 +12,7 @@ itself at its top:
   process.py     log, self-restart on source or network changes, port check
   autostart.py   what --autostart registers so the dashboard starts at login, on each system
   updates.py     whether GitHub holds a newer release, and installing it, asked for by the pages through server.py
-  windows.py     what an error from Windows tells the user
+  windows.py     the Windows bundle, and what an error from Windows tells the user
   cli.py         the CLI, whose Odoo session is kept alive from here
 
 The page is documented at the top of each file in static/js/ and of static/style.css, the QR
@@ -75,7 +75,8 @@ una vacía con «Nueva solicitud».
 
 El panel busca en GitHub cada pocas horas si hay una versión publicada más nueva que la suya y, si la
 hay, lo avisa con sus novedades. En este ordenador «Actualizar ahora» la instala con uv desde GitHub,
-como la instalación del README aunque la tuya se hiciera de otra forma, actualiza también las skills
+como la instalación del README aunque la tuya se hiciera de otra forma (la del instalador de Windows, con
+el paquete de esa versión y sin uv), actualiza también las skills
 si Claude Code las tiene (y si falla, lo dice con el comando para reintentarlo), y reinicia el panel en
 ella, llevándose el arranque al iniciar sesión si lo tenías; la instalación de desarrollo (editable) se
 actualiza con git, y sin uv se dan los comandos. «Ajustes» lo comprueba en el momento y cambia el tema

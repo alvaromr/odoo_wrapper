@@ -9,22 +9,27 @@ commit from GitHub as users install it (the source updates.py names, through uv,
 machine) on the oldest and the newest Python, and runs its two commands; only if they run does it push dev to main,
 move the local main along, tag the commit vX.Y.Z, push the tag and create the GitHub release with that section as
 its notes: the dashboards' «Novedades» link opens them, so users read what the changelog says. Its wrapped lines
-are joined, as GitHub breaks a release's lines where the source does. Each step runs only if the one before it
-worked, and a failure says what is already done. `--dry-run` runs the checks and prints the commands and the notes
-instead of running them. Every check comes before anything leaves the machine, and dev is the only thing pushed
-before the install from GitHub has run, so a refusal or a failed install leaves main and the tags as they were: a
-tag is never moved or reused.
+are joined, as GitHub breaks a release's lines where the source does. The release also carries the Windows bundle
+(src/odoo_wrapper/windows.py): the push of dev runs .github/workflows/windows.yml, which builds it and installs and
+runs it on Windows, and the script waits for that run of the commit, stops unless it passed, and publishes the
+bundle that run built and tried, downloaded into dist/. Each step runs only if the one before it worked, and a
+failure says what is already done. `--dry-run` runs the checks and prints the commands and the notes instead of
+running them. Every check comes before anything leaves the machine, and dev is the only thing pushed before the
+install from GitHub and the Windows run have passed, so a refusal or a failed install leaves main and the tags as they
+were: a tag is never moved or reused.
 """
 
 import os
 import re
 import subprocess
 import sys
+import time
 
 from check import COMMANDS, COVERAGE_PYTHON, MIN_PYTHON, ROOT, interpreter
 
 sys.path.insert(0, os.path.join(ROOT, "src"))
 from odoo_wrapper.updates import SOURCE  # noqa: E402 - found only once src is on the path
+from odoo_wrapper.windows import ASSET  # noqa: E402 - found only once src is on the path
 
 BRANCH = "dev"
 VERSION_FILE = os.path.join(ROOT, "src", "odoo_wrapper", "__init__.py")
@@ -32,6 +37,10 @@ VERSION = re.compile(r'^__version__ = "(\d+\.\d+\.\d+)"$', re.MULTILINE)
 CHANGELOG = os.path.join(ROOT, "CHANGELOG.md")
 GATE = [sys.executable, os.path.join(ROOT, "scripts", "check.py")]
 AUDIT = [sys.executable, os.path.join(ROOT, "scripts", "audit.py")]
+WORKFLOW = "windows.yml"
+BUNDLE = os.path.join(ROOT, "dist", ASSET)
+RUN_TRIES = 30
+RUN_PAUSE = 10
 
 
 def git(*args):
@@ -71,6 +80,38 @@ def refusal(tag, said):
     return next((why for failed, why in checks if failed()), "")
 
 
+def shell(command, said=""):
+    return " ".join(command), lambda: subprocess.run(command, cwd=ROOT, check=False, input=said, text=True).returncode
+
+
+def windows_run(commit):
+    lookup = ["gh", "run", "list", "--workflow", WORKFLOW, "--commit", commit, "--json", "databaseId"]
+    for _ in range(RUN_TRIES):
+        found = subprocess.run(
+            [*lookup, "--jq", ".[0].databaseId"], cwd=ROOT, check=False, capture_output=True, text=True
+        )
+        if found.stdout.strip():
+            return found.stdout.strip()
+        time.sleep(RUN_PAUSE)
+    return ""
+
+
+def windows_bundle(commit):
+    run = windows_run(commit)
+    if not run:
+        print(f"GitHub shows no {WORKFLOW} run for {commit}.")
+        return 1
+    if os.path.exists(BUNDLE):
+        os.remove(BUNDLE)
+    for command in (
+        ["gh", "run", "watch", run, "--exit-status"],
+        ["gh", "run", "download", run, "--name", "bundle", "--dir", os.path.dirname(BUNDLE)],
+    ):
+        if subprocess.run(command, cwd=ROOT, check=False).returncode:
+            return 1
+    return 0
+
+
 def main():
     number = version()
     tag = f"v{number}"
@@ -81,20 +122,25 @@ def main():
         sys.exit(1)
     commit = git("rev-parse", "HEAD")
     uvx = ["uvx", "--isolated", "--from", f"{SOURCE}@{commit}"]
-    commands = [
-        ["git", "push", "origin", BRANCH],
-        *([*uvx, *interpreter(minor), *command] for minor in (MIN_PYTHON, COVERAGE_PYTHON) for command in COMMANDS),
-        ["git", "push", "origin", f"{BRANCH}:main"],
-        ["git", "branch", "--force", "main", BRANCH],
-        ["git", "tag", "-a", tag, "-m", tag, commit],
-        ["git", "push", "origin", tag],
-        ["gh", "release", "create", tag, "--verify-tag", "--notes-file", "-"],
+    steps = [
+        shell(["git", "push", "origin", BRANCH]),
+        (f"(wait for {WORKFLOW} on {commit} and download its bundle into dist/)", lambda: windows_bundle(commit)),
+        *(
+            shell([*uvx, *interpreter(minor), *command])
+            for minor in (MIN_PYTHON, COVERAGE_PYTHON)
+            for command in COMMANDS
+        ),
+        shell(["git", "push", "origin", f"{BRANCH}:main"]),
+        shell(["git", "branch", "--force", "main", BRANCH]),
+        shell(["git", "tag", "-a", tag, "-m", tag, commit]),
+        shell(["git", "push", "origin", tag]),
+        shell(["gh", "release", "create", tag, BUNDLE, "--verify-tag", "--notes-file", "-"], said),
     ]
     dry = "--dry-run" in sys.argv[1:]
-    for command in commands:
-        print("$", " ".join(command), flush=True)
-        if not dry and subprocess.run(command, cwd=ROOT, check=False, input=said, text=True).returncode:
-            print("Stopped: that command failed; every command above it is done.")
+    for shown, step in steps:
+        print("$", shown, flush=True)
+        if not dry and step():
+            print("Stopped: that step failed; every step above it is done.")
             sys.exit(1)
     if dry:
         print(f"\nNotes:\n{said}")

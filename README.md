@@ -39,16 +39,40 @@ src/odoo_wrapper/    the Python package both run, and the pages; AGENTS.md maps 
 
 ## Getting started
 
-The same on macOS, Linux and Windows. [uv](https://docs.astral.sh/uv/) installs the commands, and Python
-with them if the machine has none; afterwards it only runs again to update.
+### Windows
 
-On Windows, run steps 1 to 3 in a normal terminal, not through an agent in the Claude desktop app. That app
-is packaged (MSIX), and Windows redirects what it writes in `AppData` and in the Run key to the app's own
-private space: Python, the commands and the start at login then exist only inside the app, and nothing starts
-when you log in. If it was installed that way, repeat steps 1 to 3 in a normal terminal.
+One command, in a PowerShell opened from the Start menu, installs everything but the skills (step 5 below); it
+needs no Python, uv or git:
 
-1. **uv**, once: `curl -LsSf https://astral.sh/uv/install.sh | sh` on macOS and Linux,
-   `powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"` on Windows.
+```powershell
+irm https://raw.githubusercontent.com/alvaromr/odoo_wrapper/main/install.ps1 | iex
+```
+
+It installs the latest release into `%LOCALAPPDATA%\Programs\odoo_wrapper`, with python.org's own Python, signed
+by the Python Software Foundation, puts `odoo` and `odoo-dashboard` on your PATH (open a new terminal to use
+them), and starts the dashboard now and at every login, as step 3 does. Then go on with steps 4 and 5 under
+macOS and Linux.
+
+- **Not from the Claude desktop app.** That app is packaged (MSIX), and Windows keeps what it writes in `AppData`
+  and in the start at login to itself: nothing would exist outside it. The installer notices, changes nothing
+  and says so. Claude Code in a terminal is fine.
+- **A 64-bit PowerShell.** The one in the Start menu is. If the installer says the PowerShell is 32-bit, open
+  `C:\Windows\Sysnative\WindowsPowerShell\v1.0\powershell.exe` and run it there.
+- **A company antivirus may still block it.** When Windows denies an access, the tools say so and what to do;
+  the antivirus's own alert names the program it stopped, which whoever manages it can allow.
+
+To update: the dashboard's «Actualizar ahora», or the same command again. To remove: `odoo-dashboard
+--autostart off`, `claude plugin uninstall odoo@odoo-wrapper`, then delete
+`%LOCALAPPDATA%\Programs\odoo_wrapper`; `~/.odoo_dashboard/` stays until you delete it.
+
+### macOS and Linux
+
+[uv](https://docs.astral.sh/uv/) installs the commands, and Python with them if the machine has none; afterwards
+it only runs again to update. It works on Windows too, from a normal terminal, where a company antivirus may block
+the Python uv brings.
+
+1. **uv**, once: `curl -LsSf https://astral.sh/uv/install.sh | sh`
+   (`powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"` on Windows).
 2. **The commands**: `uv tool install git+https://github.com/alvaromr/odoo_wrapper` puts `odoo` and
    `odoo-dashboard` on the PATH. If uv warns that its folder is not on the PATH, `uv tool update-shell` once
    and a new terminal.
@@ -65,7 +89,9 @@ skills included when Claude Code has them, and restarts. By hand: `uv tool upgra
 `odoo-dashboard --autostart off`, `uv tool uninstall odoo-wrapper` and `claude plugin uninstall
 odoo@odoo-wrapper`; `~/.odoo_dashboard/` stays until you delete it.
 
-That is a user's install, which follows GitHub. To work on the code, `AGENTS.md` § Installing for
+### After installing
+
+Either is a user's install, which follows GitHub. To work on the code, `AGENTS.md` § Installing for
 development sets up a machine whose commands, dashboard and skills run the working copy instead; the
 launchers in `bin/` also run it with no install at all: `python3 bin/odoo status` (`py bin\odoo …` on
 Windows).
@@ -108,10 +134,12 @@ each module, and `AGENTS.md` says how to work on the repo. This README does not 
 
 ## Status
 
-Used daily on macOS against Odoo 18 Enterprise. On Windows 11 the install, the CLI without a session and the
-start at login have been reported to work; logging in, punching and the rest are not reported yet. Linux has
-not been exercised — the code avoids macOS-only paths, but the first run there is the real test. The Python
-package is covered line by line by mocked unit tests and the page's logic runs under Vitest;
+Used daily on macOS against Odoo 18 Enterprise. On Windows, the install with uv, the CLI without a session and the
+start at login have run, and the installer is built, installed and run on GitHub's Windows machines at every change
+(the commands, the PATH, the start at login and the dashboard answering); logging in, two-factor, punching and the
+rest are not verified there yet. Linux has not been exercised — the code avoids macOS-only paths, but the first run
+there is the real test. The Python package is covered line by line by mocked unit tests and the page's logic runs
+under Vitest;
 `AGENTS.md` lists the commands and the manual checks that have actually caught regressions.
 
 ## License

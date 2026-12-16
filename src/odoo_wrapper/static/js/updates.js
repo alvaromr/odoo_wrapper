@@ -5,8 +5,8 @@
  * «Ajustes» (settings.js) says why when asked. How to install it follows the payload's how and local: on the machine
  * itself, «Actualizar ahora» (a second click confirms, as punching does), which also updates the skills, waits for the
  * restarted server to report the new version and reloads, unless the skills failed: then it stays, saying why and
- * with the command to retry; the development install is told to use git; anywhere else, or without uv, the commands
- * for the dashboard and the skills. While it installs the poll leaves the banner alone, so the button and its note
+ * with the command to retry; the development install is told to use git; the Windows bundle, off the machine, to press
+ * the button on it, since it has no uv; anywhere else, or without uv, the commands for the dashboard and the skills. While it installs the poll leaves the banner alone, so the button and its note
  * stay.
  */
 
@@ -121,6 +121,7 @@ function installRow(answer) {
  */
 function handLine(answer) {
   if (answer.local && answer.how === "git") return line("Es la instalación de desarrollo: tráela con git.");
+  if (answer.how === "bundle") return line("Para instalarla, pulsa «Actualizar ahora» en el panel del ordenador.");
   return line(
     answer.local ? "No encuentro uv en este ordenador. " : "",
     "Para instalarla, ejecuta ",
@@ -142,7 +143,7 @@ export function showUpdate(answer) {
     notes.href = answer.url;
     notes.target = "_blank";
     notes.rel = "noopener";
-    const auto = answer.local && answer.how === "auto";
+    const auto = answer.local && (answer.how === "auto" || answer.how === "bundle");
     banner.replaceChildren(
       line(
         el("strong", null, `Hay una versión nueva, la ${answer.latest}`),

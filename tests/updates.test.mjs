@@ -72,6 +72,19 @@ test("the update banner hides without an update and offers the right way to inst
 
   showUpdate({ ...OFFER, local: false });
   assert.deepEqual(show(banner.children[1]), upgradeNote(""));
+
+  showUpdate({ ...OFFER, how: "bundle" });
+  assert.deepEqual(show(banner.children[1]).slice(0, 2), [
+    "div.update-actions",
+    '  button.btn.primary.small type=button "Actualizar ahora"',
+  ]);
+
+  showUpdate({ ...OFFER, how: "bundle", local: false });
+  assert.deepEqual(show(banner.children[1]), [
+    "p",
+    '  "Para instalarla, pulsa «Actualizar ahora» en el panel del ordenador."',
+  ]);
+  assert.deepEqual(show(banner.children[2]), PLUGIN_NOTE);
 });
 
 function updating(route) {

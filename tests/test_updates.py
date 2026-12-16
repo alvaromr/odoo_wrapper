@@ -9,6 +9,7 @@ import sys
 import time
 import unittest
 import urllib.error
+import zipfile
 from unittest.mock import call, patch
 
 from harness import logged, temp_state
@@ -438,6 +439,64 @@ class InstallTest(unittest.TestCase):
         self.assertEqual(
             self.said(), ["INFO Actualización en marcha: el panel se cierra para que uv pueda reemplazarlo"]
         )
+
+    def bundled(self, *answers):
+        root = os.path.join(self.home, "Programs", "odoo_wrapper")
+        for name in ("1.0.0", "1.1.2"):
+            os.makedirs(os.path.join(root, name))
+        answers, self.fetched = list(answers), []
+
+        def opener(request, timeout):
+            self.fetched.append((request.full_url, dict(request.header_items()), timeout))
+            answer = answers.pop(0)
+            if isinstance(answer, Exception):
+                raise answer
+            return Answer(answer)
+
+        folder = patch.object(up.windows, "bundle_folder", return_value=os.path.join(root, "1.1.2"))
+        folder.start()
+        self.addCleanup(folder.stop)
+        fetch = patch.object(up.urllib.request, "urlopen", side_effect=opener)
+        fetch.start()
+        self.addCleanup(fetch.stop)
+        return root
+
+    def test_the_windows_bundle_installs_the_latest_zip_beside_itself_and_restarts_into_it(self):
+        archive = io.BytesIO()
+        with zipfile.ZipFile(archive, "w") as z:
+            z.writestr("pythonw.exe", "exe")
+            z.writestr("odoo_wrapper/__init__.py", '__version__ = "1.2.0"\n')
+        root = self.bundled(archive.getvalue())
+        self.assertEqual(up.how(), "bundle")
+        self.assertEqual(up.install(["--host", "0.0.0.0"], 8931), (200, {"ok": True, "skills": ""}))
+        self.assertEqual(self.fetched, [(up.BUNDLE, {"User-agent": up.USER_AGENT}, up.TIMEOUT)])
+        self.assertEqual(sorted(os.listdir(root)), ["1.1.2", "1.2.0", "bin"])
+        with open(os.path.join(root, "bin", "odoo.cmd")) as f:
+            self.assertIn("..\\1.2.0\\python.exe", f.read())
+        new = os.path.join(root, "1.2.0", "pythonw.exe")
+        self.assertEqual(
+            [(t.delay, t.function, t.args, t.started) for t in self.timers],
+            [(up.RESTART_DELAY, up.process.restart, [["--host", "0.0.0.0"], new], True)],
+        )
+        self.assertEqual(self.said(), [f"INFO Actualización instalada en {os.path.dirname(new)}: reiniciando…"])
+        self.assertFalse(up.process._held.is_set())
+
+    def test_a_failed_bundle_install_says_why_and_leaves_the_folder_running_as_it_was(self):
+        missing = urllib.error.HTTPError(up.BUNDLE, 404, "Not Found", {}, io.BytesIO())
+        denied = PermissionError(13, "Acceso denegado")
+        denied.winerror = up.windows.ACCESS_DENIED
+        root = self.bundled(missing, b"not a zip", denied)
+        for said in (
+            "HTTP Error 404: Not Found",
+            "File is not a zip file",
+            f"[Errno 13] Acceso denegado. {up.windows.DENIED}",
+        ):
+            self.assertEqual(up.install([], 8931), (502, {"error": f"No se pudo instalar: {said}"}))
+            self.assertEqual(self.said(), [f"ERROR No se pudo instalar la actualización: {said}"])
+            self.assertEqual(sorted(os.listdir(root)), ["1.0.0", "1.1.2"])
+            self.assertEqual(self.timers, [])
+            self.assertTrue(up._installing.acquire(blocking=False))
+            up._installing.release()
 
     def test_inside_a_packaged_app_windows_refuses_to_update_and_says_why(self):
         with patch.object(up.sys, "platform", "win32"):

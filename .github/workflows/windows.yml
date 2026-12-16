@@ -1,0 +1,59 @@
+# The Windows bundle, built and tried on Windows on every push of dev, the branch releases are cut from
+# (docs/decisions/0005-windows-smoke-on-ci.md): scripts/bundle.py builds it, the interpreters' signature is checked,
+# install.ps1 installs it as a user does, and the commands, the PATH, the start at login and the dashboard it starts are
+# checked. The build is kept as the artifact `bundle`, which scripts/release.py publishes. The gate itself runs on
+# the Mac before each commit (.githooks/pre-commit), not here. Each action is pinned to the commit of its release.
+name: windows
+on:
+  push:
+    branches: [dev]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  bundle:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: powershell
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: python scripts/bundle.py
+      - name: The interpreters bear the Python Software Foundation's signature
+        run: |
+          $ErrorActionPreference = 'Stop'
+          Expand-Archive -LiteralPath dist\odoo_wrapper-windows-x64.zip -DestinationPath "$env:RUNNER_TEMP\bundle"
+          foreach ($exe in 'python.exe', 'pythonw.exe') {
+            $signature = Get-AuthenticodeSignature "$env:RUNNER_TEMP\bundle\$exe"
+            if ($signature.Status -ne 'Valid' -or $signature.SignerCertificate.Subject -notmatch 'Python Software Foundation') {
+              throw "${exe}: $($signature.Status), $($signature.SignerCertificate.Subject)"
+            }
+          }
+      - name: install.ps1 installs it as a user does
+        run: |
+          $env:ODOO_WRAPPER_BUNDLE = (Resolve-Path dist\odoo_wrapper-windows-x64.zip).Path
+          Get-Content -Raw -Encoding UTF8 install.ps1 | Invoke-Expression
+      - name: The commands, the PATH, the start at login and the dashboard work
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $bin = "$env:LOCALAPPDATA\Programs\odoo_wrapper\bin"
+          & "$bin\odoo.cmd"
+          if ($LASTEXITCODE -ne 0) { throw "odoo: $LASTEXITCODE" }
+          & "$bin\odoo-dashboard.cmd" --help
+          if ($LASTEXITCODE -ne 0) { throw "odoo-dashboard --help: $LASTEXITCODE" }
+          & "$bin\odoo.cmd" no-such-command
+          if ($LASTEXITCODE -eq 0) { throw 'a failing command exits with 0' }
+          if (([Environment]::GetEnvironmentVariable('Path', 'User') -split ';') -notcontains $bin) { throw "$bin is not on the PATH" }
+          $entry = (Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run').'odoo-dashboard'
+          if ($entry -notmatch 'Programs\\odoo_wrapper\\[0-9.]+\\pythonw\.exe') { throw "start at login: $entry" }
+          foreach ($try in 1..30) {
+            try { $page = Invoke-WebRequest -UseBasicParsing http://localhost:8931/; break } catch { Start-Sleep 1 }
+          }
+          if ($page.StatusCode -ne 200) { Get-Content "$env:USERPROFILE\.odoo_dashboard\dashboard.log"; throw 'no dashboard on 8931' }
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: bundle
+          path: dist/odoo_wrapper-windows-x64.zip
+          if-no-files-found: error

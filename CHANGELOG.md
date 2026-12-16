@@ -5,11 +5,17 @@ Los cambios que nota quien usa las herramientas, por versión. El formato sigue
 
 ## [Unreleased]
 
+### Añadido
+
+- Instalación en Windows con un solo comando de PowerShell, sin Python, uv ni git: instala la última versión con el
+  Python oficial de python.org, firmado, pone `odoo` y `odoo-dashboard` en el PATH y arranca el panel al iniciar
+  sesión. «Actualizar ahora» la actualiza sin uv.
+
 ### Corregido
 
-- En Windows, `odoo-dashboard --autostart` y «Actualizar ahora» ya no escriben dentro de una app empaquetada, como
-  la app de escritorio de Claude, donde nada de ello existiría fuera de la app: se niegan y dicen que se repita en
-  una PowerShell abierta desde el menú Inicio.
+- En Windows, instalar, `odoo-dashboard --autostart` y «Actualizar ahora» ya no escriben dentro de una app
+  empaquetada, como la app de escritorio de Claude, donde nada de ello existiría fuera de la app: se niegan y dicen
+  que se repita en una PowerShell abierta desde el menú Inicio.
 - Cuando Windows deniega un acceso, el error dice qué puede haberlo bloqueado (otra app desde la que se ejecutó, como
   la app de escritorio de Claude, o un programa de seguridad, como un antivirus) y qué hacer.
 
