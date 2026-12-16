@@ -1,7 +1,7 @@
 # The Windows bundle is built and tried on GitHub Actions
 
-- **Status:** accepted, decided on 2026-12-16 with 0004, by the same agent on the owner's direction. Amends 0002,
-  which still holds for everything else.
+- **Status:** accepted, decided on 2026-12-16 with 0004, by the same agent on the owner's direction, and approved by the owner
+  with it for publishing in 1.2.0. Amends 0002, which still holds for everything else.
 - **Practice departed from:** the CI runs the whole gate on every push, on each operating system the tools support.
 - **Value not at stake:** correctness of the code on Windows beyond its install, which the Python suite on the Mac
   covers with the system calls mocked, as it did before (0002).
