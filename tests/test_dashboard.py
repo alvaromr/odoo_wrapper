@@ -310,17 +310,32 @@ class MainTest(unittest.TestCase):
 
     def test_a_restart_child_waits_for_the_ports(self):
         self.net.busy = {(LOOPBACK, sv.PORT): 2, (LOOPBACK, lan.TLS_PORT): 1}
-        with patch.dict(os.environ, {pr.RESTART_ENV: "1"}), patch.object(time, "sleep") as sleep:
+        with (
+            patch.dict(os.environ, {pr.RESTART_ENV: "1"}),
+            patch.object(time, "sleep") as sleep,
+            patch.object(pr, "close_inherited"),
+        ):
             self.main("--host", "0.0.0.0")
             self.assertNotIn(pr.RESTART_ENV, os.environ)
         self.assertEqual(sleep.call_args_list, [call(0.2)] * 3)
         self.server.serve_forever.assert_called_once()
 
+    def test_a_restarted_dashboard_closes_what_it_inherited_before_opening_its_log(self):
+        calls = Mock()
+        with (
+            patch.dict(os.environ, {pr.RESTART_ENV: "1"}),
+            patch.object(pr, "close_inherited", calls.close_inherited),
+            patch.object(pr, "own_the_output", calls.own_the_output),
+        ):
+            self.main("--host", LOOPBACK)
+        self.assertEqual([name for name, *_ in calls.mock_calls], ["close_inherited", "own_the_output"])
+
     def test_a_dashboard_not_restarted_does_not_wait_for_a_busy_port(self):
         self.net.busy = {(LOOPBACK, sv.PORT): 1}
-        with patch.object(time, "sleep") as sleep:
+        with patch.object(time, "sleep") as sleep, patch.object(pr, "close_inherited") as close:
             self.fails("--host", LOOPBACK)
         sleep.assert_not_called()
+        close.assert_not_called()
 
     def test_host_0000_listens_on_every_interface(self):
         self.main("--host", "0.0.0.0")

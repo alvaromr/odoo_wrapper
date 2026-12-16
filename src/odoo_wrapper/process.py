@@ -4,10 +4,15 @@
   WATCH_INTERVAL seconds and re-execs launch_command() with the same arguments (minus --open), same PID and
   ports. Never kill and relaunch it by hand; that is how duplicate stale instances appear. A file that
   vanishes counts as changed: switching an install to an editable one deletes the files it runs from, and
-  the server kept running, answering every page with an error. On Windows execv
-  cannot replace the process, so restart() spawns the child with ODOO_DASHBOARD_RESTART=1 and exits, and the
+  the server kept running, answering every page with an error. The new process gets ODOO_DASHBOARD_RESTART=1
+  (RESTART_ENV). On Windows execv cannot replace the process, so restart() spawns the child and exits, and the
   child waits up to RESTART_GRACE seconds for the ports to free instead of refusing them as "another
   instance". Untested on a real Windows machine.
+- A restarted dashboard first closes every descriptor but the standard streams (close_inherited). On macOS a socket
+  is accepted first and only then marked not to survive an exec, so a restart in between handed a browser's open
+  connection to the new process, which never read it: the next request the browser sent on it waited forever, and
+  the page with it. The new process closes them before it opens anything, which the old one could not do safely:
+  its server threads still use them, and one failing on a closed socket can end the process before the exec.
 - launch_command() is how the dashboard is started from outside a launcher, here and by autostart.py: the
   interpreter running now with a one-line bootstrap that puts the package's folder first on sys.path, as the
   launchers in bin/ do. It runs the same from a copy of the repo and from an install made with uv, with no
@@ -190,8 +195,14 @@ def release() -> None:
 def restart(args: Sequence[str], installed: str | None = None) -> None:
     """Replace this process with a new dashboard, from this copy or from an install's interpreter."""
     command = [installed, "-c", INSTALLED_BOOTSTRAP, *args] if installed else launch_command(args)
-    env = {**os.environ, **({UPDATED_ENV: "1"} if installed else {})}
+    env = {**os.environ, RESTART_ENV: "1", **({UPDATED_ENV: "1"} if installed else {})}
     if sys.platform != "win32":
         os.execve(command[0], command, env)
-    subprocess.Popen(command, env={**env, RESTART_ENV: "1"})
+    subprocess.Popen(command, env=env)
     os._exit(0)
+
+
+def close_inherited() -> None:
+    """Close every descriptor but the standard streams that the process restarting into this one left open."""
+    if sys.platform != "win32":
+        os.closerange(3, os.sysconf("SC_OPEN_MAX"))

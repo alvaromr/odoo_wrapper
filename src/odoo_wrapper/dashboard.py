@@ -141,6 +141,9 @@ def main() -> None:
         sys.exit(0)
     if "--autostart" in sys.argv:
         switch_autostart(option("--autostart"))
+    restarted = bool(os.environ.pop(process.RESTART_ENV, None))
+    if restarted:
+        process.close_inherited()
     process.own_the_output()
     if os.environ.pop(process.UPDATED_ENV, None):
         follow_update()
@@ -151,7 +154,7 @@ def main() -> None:
             log.error("--host necesita una dirección (127.0.0.1 para no salir de este ordenador)")
             sys.exit(1)
     address = lan.expose(host)
-    grace = process.RESTART_GRACE if os.environ.pop(process.RESTART_ENV, None) else 0
+    grace = process.RESTART_GRACE if restarted else 0
     if process.port_taken(server.PORT, grace):
         log.error(
             f"Ya hay un dashboard escuchando en http://localhost:{server.PORT}/. Recarga esa página; "

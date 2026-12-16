@@ -232,7 +232,9 @@ class WatchTest(unittest.TestCase):
         with patch.object(sys, "argv", ["dash", "--host", "0.0.0.0", "--open"]):
             execv, out = self.watch([{"a.py": 1}, {"a.py": 2}], ["", ""], 30)
         self.assertIn("Cambio en a.py", out)
-        execv.assert_called_once_with(sys.executable, pr.launch_command(["--host", "0.0.0.0"]), dict(os.environ))
+        execv.assert_called_once_with(
+            sys.executable, pr.launch_command(["--host", "0.0.0.0"]), dict(os.environ, **{pr.RESTART_ENV: "1"})
+        )
 
     def test_every_changed_source_is_named(self):
         _, out = self.watch([{"a.py": 1, "b.py": 1}, {}], ["", ""], 30)
@@ -274,7 +276,7 @@ class WatchTest(unittest.TestCase):
         ):
             pr.watch_sources(Mock(side_effect=NameError("name '_local_only' is not defined")))
         sleep.assert_called_once_with(pr.FAILED_PAUSE)
-        execv.assert_called_once_with(sys.executable, pr.launch_command([]), dict(os.environ))
+        execv.assert_called_once_with(sys.executable, pr.launch_command([]), dict(os.environ, **{pr.RESTART_ENV: "1"}))
         log = out.getvalue()
         self.assertTrue(log.startswith("ERROR El vigilante de cambios ha fallado: reiniciando en 30 s…\n"))
         self.assertIn("NameError: name '_local_only' is not defined", log)
@@ -287,6 +289,15 @@ class WatchTest(unittest.TestCase):
         pr.release()
         execv, _ = self.watch([{"a.py": 1}, {"a.py": 2}], ["", ""], 30)
         execv.assert_called_once()
+
+    def test_a_restarted_process_closes_every_descriptor_but_the_standard_streams(self):
+        with patch.object(os, "closerange") as closerange, patch.object(os, "sysconf", return_value=256) as sysconf:
+            pr.close_inherited()
+        sysconf.assert_called_once_with("SC_OPEN_MAX")
+        closerange.assert_called_once_with(3, 256)
+        with patch.object(sys, "platform", "win32"), patch.object(os, "closerange") as closerange:
+            pr.close_inherited()
+        closerange.assert_not_called()
 
     def test_a_restart_into_a_new_install_runs_its_interpreter_and_package(self):
         with (

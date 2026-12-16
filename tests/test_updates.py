@@ -319,7 +319,7 @@ class InstallTest(unittest.TestCase):
         execve.assert_called_once_with(
             self.installed,
             [self.installed, "-c", up.process.INSTALLED_BOOTSTRAP, "--host", "0.0.0.0"],
-            dict(os.environ, **{up.process.UPDATED_ENV: "1"}),
+            dict(os.environ, **{up.process.RESTART_ENV: "1", up.process.UPDATED_ENV: "1"}),
         )
         popen.assert_not_called()
         exit_.assert_not_called()

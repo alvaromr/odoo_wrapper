@@ -5,6 +5,11 @@ Los cambios que nota quien usa las herramientas, por versión. El formato sigue
 
 ## [Unreleased]
 
+### Corregido
+
+- En macOS, la página del panel ya no se queda en «Cargando datos de Odoo…» para siempre después de que el panel se
+  reinicie solo: el reinicio podía dejar abierta una conexión del navegador que ya nadie atendía.
+
 ## [1.2.0] - 2026-12-16
 
 ### Añadido

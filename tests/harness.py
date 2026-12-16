@@ -4,7 +4,8 @@ throwaway state directory and the log captured as `LEVEL message` lines.
 Nothing here touches the network or the real ~/.odoo_dashboard: temp_state points every module that
 writes there at a temporary directory for the duration of one test. Importing this module also refuses the
 network to the whole process, so a call left unmocked fails its test instead of reaching a real server; the suite
-runs with it because the first test module imports it.
+runs with it because the first test module imports it. It refuses os.closerange the same way, which a restarted
+dashboard left unmocked would run on the test runner's own descriptors.
 
 A warning is an error in the gate (`-W error`), but one raised while Python cleans up, such as the ResourceWarning
 of a response nobody closed, can only be printed and ignored. Importing this module collects those instead, and the
@@ -64,6 +65,13 @@ def no_network(*_args, **_kwargs):
 
 socket.socket.connect = socket.socket.connect_ex = no_network
 socket.getaddrinfo = no_network
+
+
+def no_closing(*_args, **_kwargs):
+    raise OSError("The tests never close the runner's descriptors: mock the close_inherited that tried to")
+
+
+os.closerange = no_closing
 
 _unraisable = []
 
