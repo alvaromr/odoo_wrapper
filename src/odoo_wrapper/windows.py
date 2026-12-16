@@ -12,8 +12,9 @@ The bundle
   to the user's PATH and turns the start at login on with the installed copy, as `odoo-dashboard --autostart on`.
 - Each version has its own folder, and the launchers name it relative to themselves: cmd reads a batch file in the
   console's code page, which may not hold every letter of the user's folder, while a version is ASCII. Each ends in
-  `& exit /b`, so that cmd, which reads a running batch file again after each command, never reads a launcher
-  rewritten by an update while it ran.
+  `& call exit /b %%errorlevel%%`, so that cmd, which reads a running batch file again after each command, never
+  reads a launcher rewritten by an update while it ran, and hands on the command's exit code: a bare `exit /b` there
+  ends with 0, and `%errorlevel%` alone is read before the command runs; `call` reads it again after.
 - A folder is copied or unpacked under a temporary name, then renamed (settle), and removed on a failure, so a
   version folder that exists is complete: installing the version that is there again keeps it, and so leaves
   alone a dashboard running from it, whose files Windows would not let go.
@@ -180,7 +181,7 @@ def write_launchers(root: str, folder: str) -> None:
     commands = os.path.join(root, BIN)
     os.makedirs(commands, exist_ok=True)
     for name, module in LAUNCHERS.items():
-        line = f'@"%~dp0..\\{os.path.basename(folder)}\\python.exe" -m {module} %* & exit /b\n'
+        line = f'@"%~dp0..\\{os.path.basename(folder)}\\python.exe" -m {module} %* & call exit /b %%errorlevel%%\n'
         with open(os.path.join(commands, f"{name}.cmd"), "w", encoding="ascii", newline="\r\n") as f:
             f.write(line)
 

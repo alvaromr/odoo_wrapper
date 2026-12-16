@@ -163,7 +163,10 @@ class BundleTest(WindowsCase):
         )
         for name, module in (("odoo", "odoo_wrapper.cli"), ("odoo-dashboard", "odoo_wrapper.dashboard")):
             with open(os.path.join(self.root, "bin", f"{name}.cmd"), "rb") as f:
-                self.assertEqual(f.read(), f'@"%~dp0..\\1.2.3\\python.exe" -m {module} %* & exit /b\r\n'.encode())
+                self.assertEqual(
+                    f.read(),
+                    f'@"%~dp0..\\1.2.3\\python.exe" -m {module} %* & call exit /b %%errorlevel%%\r\n'.encode(),
+                )
 
     def test_older_versions_are_pruned_and_one_that_cannot_go_is_logged(self):
         for name in ("1.0.0", "1.1.0", "1.2.0", "bin", ".staging-x"):
