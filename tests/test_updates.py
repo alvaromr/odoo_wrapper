@@ -175,6 +175,9 @@ class InstallTest(unittest.TestCase):
             p.start()
             self.addCleanup(p.stop)
         self.which = up.shutil.which
+        packaged = patch.object(up.windows, "packaged_app", return_value=None)
+        self.packaged = packaged.start()
+        self.addCleanup(packaged.stop)
         self.addCleanup(up.process._held.clear)
         self.addCleanup(lambda: up._installing.locked() and up._installing.release())
 
@@ -435,6 +438,15 @@ class InstallTest(unittest.TestCase):
         self.assertEqual(
             self.said(), ["INFO Actualización en marcha: el panel se cierra para que uv pueda reemplazarlo"]
         )
+
+    def test_inside_a_packaged_app_windows_refuses_to_update_and_says_why(self):
+        with patch.object(up.sys, "platform", "win32"):
+            self.packaged.return_value = "Acme.App_x"
+            self.assertEqual(up.install([], 8931), (409, {"error": up.windows.PACKAGED.format(app="Acme.App_x")}))
+            self.packaged.side_effect = PermissionError(13, "LocalAppData")
+            self.assertEqual(up.install([], 8931), (409, {"error": "[Errno 13] LocalAppData"}))
+        self.assertTrue(up._installing.acquire(blocking=False))
+        up._installing.release()
 
     def test_the_helper_starts_the_new_dashboard_or_the_old_one_if_uv_failed(self):
         plan = {

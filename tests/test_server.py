@@ -538,6 +538,7 @@ class HandlerTest(unittest.TestCase):
             patch.object(shutil, "which", lambda program: "uv" if program == "uv" else None),
             patch.object(sv.updates, "HOMES", ()),
             patch.object(sv.updates, "SYSTEM_BINS", ()),
+            patch.object(sv.updates.windows, "packaged_app", return_value=None),
             patch.object(subprocess, "run", uv),
             patch.object(subprocess, "Popen") as helper,
             patch.object(threading, "Timer"),

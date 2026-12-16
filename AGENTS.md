@@ -32,7 +32,8 @@ src/odoo_wrapper/
   autostart.py       the login entry `--autostart` registers on each system
   updates.py         whether GitHub holds a newer release than this version, for the pages' banner, and
                      «Actualizar ahora»: installing it with uv and restarting into it
-  windows.py         what Windows' refusals tell the user: an access denied and what may have blocked it
+  windows.py         what Windows' refusals tell the user: a packaged app's container, which nothing writes
+                     into, and an access denied, with what may have blocked it
   qr.py              hand-written QR encoder
   static/            dashboard.html, team.html (the management view at /gestion), login.html, style.css
                      (design tokens) and each page's own .css, manifest.json and icon.svg (installable page),
@@ -339,6 +340,7 @@ Don't re-investigate these from scratch:
   and `--autostart on` (the Run key, and the dashboard answering on 8931) work. Login, two-factor, punching,
   breaks, the phone mode with openssl, `odoo notices` and the management view are still unreported. The
   first report from Linux is the test.
-- **Installed by an agent in the Claude desktop app on Windows, nothing exists outside that app**, as README.md §
-  Getting started tells users. uv also failed installing Python there («Missing expected target directory for
-  Python minor version link»), from the same cause. Not a fault of the code.
+- **Run inside a packaged (MSIX) app on Windows, such as the Claude desktop app, nothing exists outside that
+  app**, as README.md § Getting started tells users: Windows keeps what it writes under AppData and in the Run key
+  in the app's own copy, and answers some writes with access denied, uv's install of Python among them.
+  `--autostart` and «Actualizar ahora» refuse there and say why (`windows.py`). Not a fault of the code.

@@ -170,9 +170,21 @@ class WindowsTest(AutostartCase):
             DeleteValue=Mock(),
             QueryValueEx=Mock(),
         )
-        patcher = patch.dict(sys.modules, {"winreg": self.winreg})
-        patcher.start()
-        self.addCleanup(patcher.stop)
+        patchers = [
+            patch.dict(sys.modules, {"winreg": self.winreg}),
+            patch.object(au.windows, "packaged_app", return_value=None),
+        ]
+        self.packaged = [p.start() for p in patchers][1]
+        for p in patchers:
+            self.addCleanup(p.stop)
+
+    def test_inside_a_packaged_app_on_and_off_refuse_and_touch_nothing(self):
+        self.packaged.return_value = "Acme.App_x"
+        for switch in (self.on, self.off):
+            with self.assertRaises(au.windows.PackagedAppError):
+                switch("win32")
+        self.winreg.OpenKey.assert_not_called()
+        self.popen.assert_not_called()
 
     def test_on_sets_the_run_value_and_starts_it_detached(self):
         self.on("win32")

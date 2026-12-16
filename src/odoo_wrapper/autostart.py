@@ -3,6 +3,10 @@
 - Each system's own per-user mechanism, nothing that needs an administrator: a LaunchAgent on macOS, a
   `systemd --user` unit on Linux (any system that is neither of the other two), a value under HKCU's Run key
   on Windows. macOS and Windows 11 have run it (AGENTS.md, known limitations); Linux is supported by reading.
+  On Windows a Run value, never a scheduled task: security software may block schtasks.exe itself, while a Run
+  value is written with no program of its own.
+- On Windows `on` and `off` refuse inside a packaged app, such as the Claude desktop app, whose container would
+  keep the Run key's change to itself (windows.refuse_packaged).
 - The entry runs process.launch_command() with no arguments: the interpreter running now, so the same entry
   serves a copy of the repo and an install made with uv. On Windows it is the pythonw.exe beside it, so no
   console window opens. Running `on` again rewrites the entry, which follows the interpreter after a
@@ -41,6 +45,7 @@ from collections.abc import Callable
 from contextlib import AbstractContextManager, suppress
 from types import ModuleType
 
+from odoo_wrapper import windows
 from odoo_wrapper.process import launch_command
 
 LABEL = "com.github.alvaromr.odoo-dashboard"
@@ -170,6 +175,7 @@ def run_key(winreg: ModuleType) -> AbstractContextManager[object]:
 
 def windows_on() -> None:
     """Register the dashboard in the Run key and start it now."""
+    windows.refuse_packaged()
     winreg = registry()
     with run_key(winreg) as key:
         winreg.SetValueEx(key, RUN_VALUE, 0, winreg.REG_SZ, subprocess.list2cmdline(command()))
@@ -178,6 +184,7 @@ def windows_on() -> None:
 
 def windows_off() -> None:
     """Remove the dashboard from the Run key; the one running goes on."""
+    windows.refuse_packaged()
     winreg = registry()
     with run_key(winreg) as key, suppress(FileNotFoundError):
         winreg.DeleteValue(key, RUN_VALUE)

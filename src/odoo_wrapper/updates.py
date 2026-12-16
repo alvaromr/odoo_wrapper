@@ -45,8 +45,9 @@
   exits: the helper runs on the Python the install was built from (sys._base_executable, outside the tools
   folder), detached (WINDOWS_DETACHED) so it outlives it, waits for the port to free, runs uv and starts the
   new dashboard, or the old one if uv failed. It logs to dashboard.log. Untested on a real Windows machine.
-- An install made by an agent inside the Claude desktop app on Windows lives in that app's private space
-  (AGENTS.md, known limitations); updating from a dashboard started there installs there again.
+- A dashboard started inside a packaged app on Windows, such as an agent in the Claude desktop app, would
+  install the update in that app's private space (AGENTS.md, known limitations), so it refuses and says why
+  (windows.refuse_packaged).
 - Types. What GitHub, claude and the Windows helper's argument bring in as JSON is declared as the fields read
   (Release, the plugin list, HandOver). The last answer is kept in a dict of two keys, `at` and `answer`, that are
   both None or both set (answer_within is the only writer), so a set `at` is what makes its answer a real one.
@@ -68,7 +69,7 @@ import urllib.request
 from collections.abc import Mapping, Sequence
 from typing import TypedDict, cast
 
-from odoo_wrapper import __version__, process
+from odoo_wrapper import __version__, process, windows
 
 REPO = "alvaromr/odoo_wrapper"
 LATEST = f"https://api.github.com/repos/{REPO}/releases/latest"
@@ -281,6 +282,11 @@ def install(args: Sequence[str], port: int) -> tuple[int, Mapping[str, object]]:
     """Install the latest release with uv, update the skills and restart into it; answer (status, payload)."""
     if how() != "auto":
         return 409, {"error": "Esta instalación no se actualiza desde aquí: pídeselo a tu agente"}
+    if sys.platform == "win32":
+        try:
+            windows.refuse_packaged()
+        except OSError as error:
+            return 409, {"error": windows.explain(error)}
     free = _installing.acquire(blocking=False)  # pragma: no mutate - None does not block either
     if not free:
         return 409, {"error": "Ya se está instalando una actualización"}
