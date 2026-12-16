@@ -37,14 +37,16 @@ package.json. StrykerJS reads tsconfig.json through TypeScript's JavaScript API,
 longer ships, so package.json keeps `typescript` on 6, the last line that has it.
 
 mutmut's copy of the repo, mutants/, holds the package and its tests but not the rest, so it skips the one test that
-starts a subprocess and the project's guards. It runs each mutant in a forked child, and
-macOS crashes a forked child that calls CoreFoundation, which mutmut reports as segfault: urllib asks the system for
-its proxies that way unless `no_proxy` is set, as this script sets it, and mutmut before 3.8 set the process title
-that way too. A test that reaches `process.restart` mocks `subprocess.Popen` and `os._exit` as well as `os.execve`:
-a mutant that takes the wrong branch would otherwise start a real dashboard and end the test with exit code 0, a
-survivor. StrykerJS's Vitest runner records in a dry run which tests reach each mutant, and runs each mutant on only
-those, one test file at a time in each worker's Vitest process; the suite hands the runner's `__stryker__` to its vm
-context (tests/page.mjs says why). Its working copies, .stryker-tmp/ and reports/, are ignored by git, as mutants/ is.
+starts a subprocess and the project's guards. mutmut copies the tests over that copy on every run and never removes
+one, so a deleted test would linger there and break the round: this script removes its copy of the tests first.
+It runs each mutant in a forked child, and macOS crashes a forked child that calls CoreFoundation, which mutmut
+reports as segfault: urllib asks the system for its proxies that way unless `no_proxy` is set, as this script sets
+it, and mutmut before 3.8 set the process title that way too. A test that reaches `process.restart` mocks
+`subprocess.Popen` and `os._exit` as well as `os.execve`: a mutant that takes the wrong branch would otherwise start
+a real dashboard and end the test with exit code 0, a survivor. StrykerJS's Vitest runner records in a dry run which
+tests reach each mutant, and runs each mutant on only those, one test file at a time in each worker's Vitest process;
+the suite hands the runner's `__stryker__` to its vm context (tests/page.mjs says why). Its working copies,
+.stryker-tmp/ and reports/, are ignored by git, as mutants/ is.
 
 A mutant mypy rejects counts as caught, since the gate would stop it too, so the type in a `cast` needs no pragma; one
 reported as timeout ran past the limit and counts as caught too: those in qr.py and process.py make a loop endless,
@@ -79,6 +81,7 @@ JS_CONCURRENCY = max(1, min(4, CORES // 2))
 PACKAGE = os.path.join("src", "odoo_wrapper")
 PAGE = os.path.join(PACKAGE, "static", "js")
 PY_RESULTS = os.path.join(ROOT, "mutants")
+PY_TESTS = os.path.join(PY_RESULTS, "tests")
 PY_STATS = os.path.join(PY_RESULTS, "mutmut-stats.json")
 PY_DIGEST = os.path.join(PY_RESULTS, "odoo-tests.json")
 JS_RESULTS = os.path.join(ROOT, "reports")
@@ -239,6 +242,7 @@ def python_round(full, modules):
         elif changed:
             print(f"Tests changed that reach {', '.join(changed)}: their mutants run again")
         names = [[], *([[f"odoo_wrapper.{module}.*" for module in changed]] if changed else [])]
+    shutil.rmtree(PY_TESTS, ignore_errors=True)
     done = all(subprocess.run([*mutmut, *each], cwd=ROOT, env=env, check=False).returncode == 0 for each in names)
     if not modules:
         subprocess.run([os.path.join(tools, "mutmut"), "results"], cwd=ROOT, env=env, check=False)
