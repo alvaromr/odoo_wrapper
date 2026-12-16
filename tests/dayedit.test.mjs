@@ -195,13 +195,17 @@ test("sessions read as times, and weeks move by seven days", () => {
   );
 });
 
-test("the notice joins a day's reasons with semicolons", () => {
+test("the notice greets, joins a day's reasons with semicolons and thanks", () => {
   const { run } = teamPage();
   const day = dayOf({ flags: ["empty", "open"], sessions: [punch(1, stamp(4, 9), null, null)] });
   assert.equal(
     run("noticeText")(day, LIMITS),
-    "Tienes un error en el fichaje del martes 4 de marzo: jornada prevista de 8h sin fichajes ni ausencia; " +
-      "entrada a las 09:00 sin salida.\nPor favor, haz una solicitud de cambio de fichaje en Odoo.",
+    "¡Hola!\nTienes un error en el fichaje del martes 4 de marzo: jornada prevista de 8h sin fichajes ni ausencia; " +
+      "entrada a las 09:00 sin salida.\nPor favor, haz una solicitud de cambio de fichaje en Odoo.\n¡Gracias!",
+  );
+  assert.equal(
+    run("noticeText")(dayOf({ flags: [], sessions: [] }), LIMITS),
+    "¡Hola!\nTe escribo sobre tu fichaje del martes 4 de marzo:\n¡Gracias!",
   );
 });
 
@@ -395,11 +399,11 @@ test("a read-only dialog lists the punches, and a day with an error folds its me
   folded.children[0].listeners.click[0]();
   assert.deepEqual(focused, ["textarea"]);
   const text =
-    "Tienes un error en el fichaje del martes 4 de marzo: 21h fichadas en el día, más de 12h.\n" +
-    "Por favor, haz una solicitud de cambio de fichaje en Odoo.";
+    "¡Hola!\nTienes un error en el fichaje del martes 4 de marzo: 21h fichadas en el día, más de 12h.\n" +
+    "Por favor, haz una solicitud de cambio de fichaje en Odoo.\n¡Gracias!";
   assert.deepEqual(show(folded), [
     "div.notice",
-    `  textarea rows=4 value=${text} aria-label=Mensaje para avisar del error`,
+    `  textarea rows=4 value=${text} aria-label=Mensaje del aviso`,
     "  div.edit-actions",
     '    button.btn.small type=button title=Al final se añade que es automático, que te escriba a ti y un botón para hacer la solicitud en Odoo "Enviar"',
     '    button.btn.ghost.small type=button "Copiar"',
@@ -576,7 +580,7 @@ test("a click on a day opens its details in a dialog that closes", async () => {
   assert.equal(dialog.listeners.click, undefined);
 });
 
-test("a day with a punch error offers its owner's message, to send by Discord or to copy", async () => {
+test("every day offers its owner's message, the error if it has one, to send by Discord or to copy", async () => {
   let clipboard = {
     writeText: async (text) => {
       copied.push(text);
@@ -618,14 +622,15 @@ test("a day with a punch error offers its owner's message, to send by Discord or
     notice().children[0].listeners.click[0]();
   };
   cell(3).listeners.click[0]();
-  assert.equal(notice(), undefined);
+  unfold("Preparar aviso…");
+  assert.match(notice().children[0].value, /^¡Hola!\nTe escribo sobre tu fichaje del \S+ \d+ de \S+:\n¡Gracias!$/);
   cell(2).listeners.click[0]();
   unfold("Preparar aviso…");
   const text = notice().children[0];
   assert.equal(
     text.value,
-    "Tienes un error en el fichaje del martes 4 de marzo: jornada prevista de 8h sin " +
-      "fichajes ni ausencia.\nPor favor, haz una solicitud de cambio de fichaje en Odoo.",
+    "¡Hola!\nTienes un error en el fichaje del martes 4 de marzo: jornada prevista de 8h sin " +
+      "fichajes ni ausencia.\nPor favor, haz una solicitud de cambio de fichaje en Odoo.\n¡Gracias!",
   );
   assert.deepEqual(
     actions().map((b) => [b.textContent, b.className]),

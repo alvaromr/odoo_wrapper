@@ -30,8 +30,10 @@
  *   and reopen the day as it now is (refreshDay), read from that day's week. When shortening a punch loses the
  *   next day's check-in (team.py, lost_entry) the note under the day says which one to add there; nothing is
  *   created on its own.
- * - A day with a punch error ends with the message that tells its owner what is wrong and asks for an attendance
- *   change request (noticeBox), folded behind one button, «Avisar por Discord…» or «Preparar aviso…»: most visits
+ * - Every day ends with a message to its owner (noticeBox), opened with «¡Hola!» and closed with «¡Gracias!», since
+ *   one sent as a bare statement read blunt. On a day with a punch error it says what is wrong and asks for an
+ *   attendance change request; on any other it is a start to write from, since many of the messages sent are about
+ *   a day that looks right. It is folded behind one button, «Avisar por Discord…» or «Preparar aviso…»: most visits
  *   come to correct, not to warn, and the dialog was crowded. Unfolded, it is a field, so it can be retouched
  *   before sending. «Enviar» sends it as it stands, by private message from the bot (discord.py), when this
  *   machine has one (the payload's can_message) and the person's Odoo record names their Discord user (team.py's
@@ -172,7 +174,7 @@ export function openDay(employee, day, { limits, can_edit: canEdit, reasons, can
   body.replaceChildren(el("div", "t-title", dayLabel(day.date)));
   if (canEdit) body.appendChild(punchEditor(employee, day, limits, reasons));
   dayDetails(day, limits, { employee: employee.id, title: false, sessions: !canEdit })(body);
-  if (day.flags.length) body.append(el("div", "t-sep"), noticeBox(employee, day, limits, canMessage));
+  body.append(el("div", "t-sep"), noticeBox(employee, day, limits, canMessage));
   const dialog = /** @type {HTMLDialogElement} */ (byId("dayDialog"));
   if (!dialog.open) dialog.showModal();
 }
@@ -184,10 +186,11 @@ export function openDay(employee, day, { limits, can_edit: canEdit, reasons, can
 export function noticeText(day, limits) {
   const date = parseDay(day.date).toLocaleDateString("es-ES", { weekday: "long", day: "numeric", month: "long" });
   const why = day.flags.flatMap((kind) => whyDay(kind, day, limits)).map((t) => t[0].toLowerCase() + t.slice(1));
-  return (
-    `Tienes un error en el fichaje del ${date.replace(",", "")}: ${why.join("; ")}.\n` +
-    "Por favor, haz una solicitud de cambio de fichaje en Odoo."
-  );
+  const about = day.flags.length
+    ? `Tienes un error en el fichaje del ${date.replace(",", "")}: ${why.join("; ")}.\n` +
+      "Por favor, haz una solicitud de cambio de fichaje en Odoo."
+    : `Te escribo sobre tu fichaje del ${date.replace(",", "")}:`;
+  return `¡Hola!\n${about}\n¡Gracias!`;
 }
 
 /**
@@ -201,7 +204,7 @@ export function noticeBox(employee, day, limits, canMessage) {
   const text = el("textarea");
   text.value = noticeText(day, limits);
   text.rows = 4;
-  text.setAttribute("aria-label", "Mensaje para avisar del error");
+  text.setAttribute("aria-label", "Mensaje del aviso");
   const actions = el("div", "edit-actions");
   const sends = Boolean(canMessage && employee.discord);
   if (sends) {

@@ -11,6 +11,11 @@ Los cambios que nota quien usa las herramientas, por versión. El formato sigue
   Python oficial de python.org, firmado, pone `odoo` y `odoo-dashboard` en el PATH y arranca el panel al iniciar
   sesión. «Actualizar ahora» la actualiza sin uv.
 
+### Cambiado
+
+- El aviso del día empieza por «¡Hola!» y acaba con «¡Gracias!», y se puede preparar en cualquier día: en uno sin
+  errores trae una plantilla para escribir el motivo.
+
 ### Corregido
 
 - En Windows, instalar, `odoo-dashboard --autostart` y «Actualizar ahora» ya no escriben dentro de una app
