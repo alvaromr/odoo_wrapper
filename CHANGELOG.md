@@ -18,6 +18,8 @@ Los cambios que nota quien usa las herramientas, por versión. El formato sigue
   que se repita en una PowerShell abierta desde el menú Inicio.
 - Cuando Windows deniega un acceso, el error dice qué puede haberlo bloqueado (otra app desde la que se ejecutó, como
   la app de escritorio de Claude, o un programa de seguridad, como un antivirus) y qué hacer.
+- En «Gestión», el navegador ya no rellena «Buscar persona» con el correo con el que se entró, que dejaba la tabla
+  vacía hasta borrarlo a mano.
 
 ## [1.1.2] - 2026-12-14
 

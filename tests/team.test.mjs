@@ -1953,3 +1953,27 @@ test("the name search ignores case and accents, reaches every list and is kept i
   page.run("team.fixes = null");
   search.listeners.input[0]({ target: { value: "" } });
 });
+
+test("an e-mail the browser autofills into the search never filters, while one typed in it does", async () => {
+  const page = load({ entry: "team.js", data: teamPayload(), path: "/gestion#f=all&q=ana%40example.com" });
+  await settle();
+  const doc = page.document;
+  const search = doc.getElementById("search");
+  const names = () => doc.getElementById("grid").children[1].children.map(rowName);
+  assert.deepEqual([page.run("team.search"), search.value], ["", ""]);
+  assert.deepEqual(names(), ["Álvaro", "Ana", "Bruno", "Zoe"]);
+  search.value = "zo";
+  search.listeners.input[0]({ target: search });
+  assert.deepEqual([page.run("team.search"), names()], ["zo", ["Zoe"]]);
+  search.value = "ana@example.com";
+  search.listeners.input[0]({ target: search });
+  assert.deepEqual([page.run("team.search"), search.value, names()], ["zo", "zo", ["Zoe"]]);
+  assert.match(page.calls.hash, /&q=zo$/);
+  search.setAttribute("readonly", "");
+  search.listeners.focus[0]();
+  assert.equal(search.getAttribute("readonly"), null);
+  page.run("document.activeElement = document.getElementById('search')");
+  search.value = "ana@";
+  search.listeners.input[0]({ target: search });
+  assert.equal(page.run("team.search"), "ana@");
+});

@@ -70,6 +70,11 @@
  *   or view (a click into a month or a week, the view buttons, the arrows, «Hoy») adds a history entry, so
  *   the browser's back button walks the way back out (popstate reloads what the hash says); a filter, the
  *   search or the display only rewrite the current one.
+ * - The browser took the search for a login field and filled it with the e-mail used to sign in, whose `input`
+ *   event saved it as `q` and opened the table filtered by it, empty. autocomplete="off" alone did not stop it,
+ *   so three things do, since any one can be defeated: the field has a name and is readonly until focused, which
+ *   keeps it out of the autofill pass that runs before any focus; a value with «@» (autofilled), which no name
+ *   holds, is dropped from the URL; and one that comes without the field focused, with no keystroke, is undone.
  * - Rows are sorted by name with Spanish collation (Á next to A), which Odoo's order does not give.
  */
 
@@ -638,6 +643,14 @@ export function stateHash() {
   return `#${params}`;
 }
 
+/**
+ * An e-mail, which no name holds: what the browser's autofill puts in the search.
+ * @param {string} search
+ */
+function autofilled(search) {
+  return search.includes("@");
+}
+
 /** @param {string} hash */
 export function readState(hash) {
   const params = new URLSearchParams(hash.replace(/^#/, ""));
@@ -645,7 +658,8 @@ export function readState(hash) {
   if (Filters[/** @type {string} */ (params.get("f"))]) team.filter = /** @type {string} */ (params.get("f"));
   if (["table", "charts"].includes(/** @type {string} */ (params.get("d"))))
     team.display = /** @type {"table" | "charts"} */ (params.get("d"));
-  team.search = params.get("q") || "";
+  const query = params.get("q") || "";
+  team.search = autofilled(query) ? "" : query;
   /** @type {HTMLInputElement} */ (byId("search")).value = team.search;
   if (params.has("k"))
     team.fixKinds = new Set(/** @type {string} */ (params.get("k")).split(",").filter((k) => FixKinds.includes(k)));
@@ -867,8 +881,14 @@ byId("viewSeg").addEventListener("click", (e) => {
   load(view().keyOf(anchor), false, true);
 });
 addEventListener("popstate", () => load(readState(location.hash)));
+byId("search").addEventListener("focus", () => byId("search").removeAttribute("readonly"));
 byId("search").addEventListener("input", (e) => {
-  team.search = /** @type {HTMLInputElement} */ (e.target).value;
+  const input = /** @type {HTMLInputElement} */ (e.target);
+  if (autofilled(input.value) && document.activeElement !== input) {
+    input.value = team.search;
+    return;
+  }
+  team.search = input.value;
   saveState();
   if (team.data) render();
   else if (team.fixes) renderFixes();
