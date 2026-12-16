@@ -284,6 +284,11 @@ def install(args: Sequence[str], port: int) -> tuple[int, Mapping[str, object]]:
     free = _installing.acquire(blocking=False)  # pragma: no mutate - None does not block either
     if not free:
         return 409, {"error": "Ya se está instalando una actualización"}
+    return install_uv(args, port)
+
+
+def install_uv(args: Sequence[str], port: int) -> tuple[int, Mapping[str, object]]:
+    """Install the latest release with uv, update the skills and restart into it, the install lock held."""
     uv, folders = cast("str", find("uv")), placement(receipt())
     env = {**os.environ, **folders}
     python = "{}.{}".format(*sys.version_info[:2])  # pragma: no mutate - format reads only the first two
