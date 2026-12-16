@@ -5,13 +5,6 @@ Los cambios que nota quien usa las herramientas, por versión. El formato sigue
 
 ## [Unreleased]
 
-### Corregido
-
-- En macOS, la página del panel ya no se queda en «Cargando datos de Odoo…» para siempre después de que el panel se
-  reinicie solo: el reinicio podía dejar abierta una conexión del navegador que ya nadie atendía.
-- Dos paneles arrancados a la vez ya no acaban con un error ininteligible en el registro: el segundo dice que ya hay
-  un panel en marcha, como cuando se arranca después.
-
 ## [1.2.0] - 2026-12-16
 
 ### Añadido
@@ -34,6 +27,10 @@ Los cambios que nota quien usa las herramientas, por versión. El formato sigue
   la app de escritorio de Claude, o un programa de seguridad, como un antivirus) y qué hacer.
 - En «Gestión», el navegador ya no rellena «Buscar persona» con el correo con el que se entró, que dejaba la tabla
   vacía hasta borrarlo a mano.
+- En macOS, la página del panel ya no se queda en «Cargando datos de Odoo…» para siempre después de que el panel se
+  reinicie solo: el reinicio podía dejar abierta una conexión del navegador que ya nadie atendía.
+- Dos paneles arrancados a la vez ya no acaban con un error ininteligible en el registro: el segundo dice que ya hay
+  un panel en marcha, como cuando se arranca después.
 
 ## [1.1.2] - 2026-12-14
 
