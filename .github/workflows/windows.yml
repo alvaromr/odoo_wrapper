@@ -3,6 +3,8 @@
 # install.ps1 installs it as a user does, and the commands, the PATH, the start at login and the dashboard it starts are
 # checked. The build is kept as the artifact `bundle`, which scripts/release.py publishes. The gate itself runs on
 # the Mac before each commit (.githooks/pre-commit), not here. Each action is pinned to the commit of its release.
+# The checks end with `exit 0`: GitHub ends a PowerShell step with the last exit code of a program it ran, which there
+# is the failure a wrong command is expected to give.
 name: windows
 on:
   push:
@@ -52,6 +54,7 @@ jobs:
             try { $page = Invoke-WebRequest -UseBasicParsing http://localhost:8931/; break } catch { Start-Sleep 1 }
           }
           if ($page.StatusCode -ne 200) { Get-Content "$env:USERPROFILE\.odoo_dashboard\dashboard.log"; throw 'no dashboard on 8931' }
+          exit 0
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: bundle
