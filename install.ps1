@@ -27,6 +27,8 @@
         & (Join-Path $work 'python.exe') -m odoo_wrapper.windows install
         if ($LASTEXITCODE -ne 0) { throw "La instalación no ha terminado (código $LASTEXITCODE): arriba dice por qué." }
     } finally {
-        Remove-Item -LiteralPath $zip, $work -Recurse -Force -ErrorAction SilentlyContinue
+        foreach ($path in $zip, $work) {
+            if (Test-Path -LiteralPath $path) { Remove-Item -LiteralPath $path -Recurse -Force -ErrorAction Continue }
+        }
     }
 }
