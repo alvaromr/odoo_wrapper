@@ -8,7 +8,7 @@ import unittest
 import zipfile
 from contextlib import redirect_stderr, redirect_stdout
 from types import SimpleNamespace
-from unittest.mock import MagicMock, Mock, patch
+from unittest.mock import MagicMock, Mock, call, patch
 
 from harness import logged, temp_state
 
@@ -80,6 +80,19 @@ class PackagedTest(WindowsCase):
         self.assertIsInstance(refused.exception, OSError)
         self.assertEqual(sorted(os.listdir(self.local)), ["Packages"])
 
+    def test_the_mark_is_written_in_local_app_data_and_looked_for_by_each_app_s_exact_path(self):
+        packages = os.path.join(self.local, "Packages")
+        os.makedirs(packages)
+        copy = os.path.join(packages, "A.App", "LocalCache", "Local", self.mark())
+        with (
+            patch.object(w.uuid, "uuid4", return_value=SimpleNamespace(hex="f" * 32)),
+            patch.object(w.os, "listdir", side_effect=lambda path: ["A.App"] if path == packages else []),
+            patch.object(w.os.path, "exists", side_effect=lambda path: path == copy),
+            patch.object(w.os, "remove", wraps=os.remove) as remove,
+        ):
+            self.assertEqual(w.packaged_app(), "A.App")
+        remove.assert_called_once_with(os.path.join(self.local, self.mark()))
+
     def test_access_denied_says_what_may_have_blocked_it_and_other_errors_stay_as_they_are(self):
         self.assertEqual(w.explain(denied()), f"[Errno 13] Acceso denegado. {w.DENIED}")
         self.assertEqual(w.explain(PermissionError(13, "x")), "[Errno 13] x")
@@ -128,8 +141,26 @@ class BundleTest(WindowsCase):
             w.unpack(archive, self.root)
         self.assertEqual(os.listdir(self.root), ["2.0.0"])
 
+    def test_a_version_is_read_from_the_package_s_exact_file_as_utf_8(self):
+        folder = bundle(os.path.join(self.home, "tmp"))
+        with patch.object(w, "open", create=True, wraps=open) as opened:
+            self.assertEqual(w.version_of(folder), "1.2.3")
+        opened.assert_called_once_with(os.path.join(folder, "odoo_wrapper", "__init__.py"), encoding="utf-8")
+
+    def test_a_bundle_is_staged_under_its_root(self):
+        self.assertEqual(os.path.dirname(w.staging(self.root)), self.root)
+
     def test_the_launchers_name_the_version_beside_them_and_keep_cmd_from_reading_on(self):
-        w.write_launchers(self.root, os.path.join(self.root, "1.2.3"))
+        w.write_launchers(self.root, os.path.join(self.root, "1.0.0"))
+        with patch.object(w, "open", create=True, wraps=open) as opened:
+            w.write_launchers(self.root, os.path.join(self.root, "1.2.3"))
+        self.assertEqual(
+            opened.call_args_list,
+            [
+                call(os.path.join(self.root, "bin", f"{name}.cmd"), "w", encoding="ascii", newline="\r\n")
+                for name in ("odoo", "odoo-dashboard")
+            ],
+        )
         for name, module in (("odoo", "odoo_wrapper.cli"), ("odoo-dashboard", "odoo_wrapper.dashboard")):
             with open(os.path.join(self.root, "bin", f"{name}.cmd"), "rb") as f:
                 self.assertEqual(f.read(), f'@"%~dp0..\\1.2.3\\python.exe" -m {module} %* & exit /b\r\n'.encode())

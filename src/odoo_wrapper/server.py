@@ -204,7 +204,8 @@ def new_client(session_id: str) -> OdooClient:
 def session_cookie(headers: Message[str, str], name: str = COOKIE_NAME) -> str:
     """Return a cookie of the request when it holds only session characters, else nothing."""
     sent = headers.get("Cookie") or ""  # pragma: no mutate - header names ignore case
-    pairs = (cookie.partition("=") for cookie in sent.split(";"))
+    cookies = sent.split(";")
+    pairs = (cookie.partition("=") for cookie in cookies)  # pragma: no mutate - rpartition too refuses a value with =
     value = {key.strip(): value.strip() for key, _, value in pairs}.get(name, "")
     return value if set(value) <= SESSION_CHARS else ""
 

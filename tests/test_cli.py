@@ -562,6 +562,11 @@ class NoticesTest(unittest.TestCase):
             ],
         )
 
+    def test_the_previous_month_is_read_from_its_first_day_even_when_that_is_a_sunday(self):
+        self.run_notices(FakeGoogle(), date(2026, 12, 3), now="2026-12-03T10:00:00+01:00", sessions={}, requests=[])
+        starts = [q[2][0][1][2] for q in self.office.queries if q[:2] == ("hr.attendance", "search_read")]
+        self.assertEqual(starts, [stamp(date(2026, 10, 26)), stamp(date(2026, 11, 30))])
+
     def test_a_closed_month_is_left_alone_and_the_sheet_alone_is_enough_to_add_nothing_twice(self):
         google = FakeGoogle()
         self.run_notices(google)

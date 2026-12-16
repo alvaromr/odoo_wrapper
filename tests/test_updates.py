@@ -468,7 +468,9 @@ class InstallTest(unittest.TestCase):
             z.writestr("odoo_wrapper/__init__.py", '__version__ = "1.2.0"\n')
         root = self.bundled(archive.getvalue())
         self.assertEqual(up.how(), "bundle")
-        self.assertEqual(up.install(["--host", "0.0.0.0"], 8931), (200, {"ok": True, "skills": ""}))
+        with patch.object(up, "download", wraps=up.download) as download:
+            self.assertEqual(up.install(["--host", "0.0.0.0"], 8931), (200, {"ok": True, "skills": ""}))
+        download.assert_called_once_with(up.BUNDLE, os.path.join(root, f"{up.windows.STAGING}{os.getpid()}.zip"))
         self.assertEqual(self.fetched, [(up.BUNDLE, {"User-agent": up.USER_AGENT}, up.TIMEOUT)])
         self.assertEqual(sorted(os.listdir(root)), ["1.1.2", "1.2.0", "bin"])
         with open(os.path.join(root, "bin", "odoo.cmd")) as f:
