@@ -5,6 +5,7 @@ the clock are stood in for by the fakes below, the servers and threads are never
 written under a throwaway HOME.
 """
 
+import errno
 import io
 import os
 import re
@@ -241,6 +242,19 @@ class MainTest(unittest.TestCase):
         self.net.busy = {(LOOPBACK, lan.TLS_PORT): float("inf")}
         self.assertEqual(self.fails("--host", "0.0.0.0"), "ERROR El puerto 8443 ya está ocupado por otro proceso\n")
         self.mocks["server"].assert_not_called()
+
+    def test_refuses_a_port_another_start_took_after_the_check(self):
+        self.mocks["server"].side_effect = OSError(errno.EADDRINUSE, "Address already in use")
+        self.assertEqual(
+            self.fails(),
+            "ERROR Ya hay un dashboard escuchando en http://localhost:8931/. Recarga esa página; "
+            "para aplicar cambios de código basta con guardarlos (se reinicia solo).\n",
+        )
+
+    def test_raises_any_other_failure_to_listen(self):
+        self.mocks["server"].side_effect = OSError(errno.EACCES, "Permission denied")
+        with self.assertRaises(PermissionError):
+            self.main()
 
     def test_autostart_switches_and_says_what_it_did(self):
         self.assertIn("arrancará solo", self.fails("--autostart", "on", code=0, tty=False))

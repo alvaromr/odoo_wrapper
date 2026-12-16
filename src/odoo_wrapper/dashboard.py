@@ -22,6 +22,7 @@ and what the Odoo side offers in AGENTS.md § Odoo API notes.
 
 from __future__ import annotations
 
+import errno
 import logging
 import os
 import ssl
@@ -108,6 +109,25 @@ def option(name: str) -> str | None:
     return sys.argv[index] if index < len(sys.argv) else None
 
 
+def refuse_a_second_dashboard() -> NoReturn:
+    """Say that a dashboard already listens on the port, and exit."""
+    log.error(
+        f"Ya hay un dashboard escuchando en http://localhost:{server.PORT}/. Recarga esa página; "
+        "para aplicar cambios de código basta con guardarlos (se reinicia solo)."
+    )
+    sys.exit(1)
+
+
+def listen_on_loopback() -> ThreadingHTTPServer:
+    """Listen on localhost, or say that a dashboard started since the port check already does, and exit."""
+    try:
+        return ThreadingHTTPServer(("127.0.0.1", server.PORT), server.Handler)
+    except OSError as error:
+        if error.errno != errno.EADDRINUSE:
+            raise
+        refuse_a_second_dashboard()
+
+
 def switch_autostart(choice: str | None) -> NoReturn:
     """Turn the login entry on or off, say so and exit."""
     if choice not in AUTOSTART_DONE:
@@ -156,16 +176,12 @@ def main() -> None:
     address = lan.expose(host)
     grace = process.RESTART_GRACE if restarted else 0
     if process.port_taken(server.PORT, grace):
-        log.error(
-            f"Ya hay un dashboard escuchando en http://localhost:{server.PORT}/. Recarga esa página; "
-            "para aplicar cambios de código basta con guardarlos (se reinicia solo)."
-        )
-        sys.exit(1)
+        refuse_a_second_dashboard()
     probe_host = "127.0.0.1" if address == ALL_INTERFACES else address
     if address and process.port_taken(lan.TLS_PORT, grace, probe_host):
         log.error(f"El puerto {lan.TLS_PORT} ya está ocupado por otro proceso")
         sys.exit(1)
-    http = ThreadingHTTPServer(("127.0.0.1", server.PORT), server.Handler)
+    http = listen_on_loopback()
     url = f"http://localhost:{server.PORT}/"
     log.info(f"Dashboard en {url} (Ctrl+C para parar)")
     if not read_config():
