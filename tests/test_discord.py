@@ -268,7 +268,7 @@ class DiscordTest(unittest.TestCase):
                 ("hr.employee", "read", [[9], ["name", "x_studio_discord"]], None),
             ],
         )
-        odoo.rows["hr.employee"] = [{"id": 9, "x_studio_discord": "elena_dc"}]
+        odoo.rows["hr.employee"] = [{"id": 9, "x_studio_discord": "a_username"}]
         self.assertIsNone(dc.sender_id(odoo))
         odoo.rows["hr.employee"] = []
         self.assertIsNone(dc.sender_id(odoo))
@@ -351,7 +351,7 @@ class DiscordTest(unittest.TestCase):
                 dc.message_employee(odoo, {"employee": 7, "text": "hola"}), (502, {"error": "Discord no responde"})
             )
         self.assertEqual(len(self.requests), 5)
-        odoo.staff[RECIPIENT] = "elena_dc"
+        odoo.staff[RECIPIENT] = "a_username"
         self.assertEqual(
             dc.message_employee(odoo, {"employee": 7, "text": "hola"}),
             (409, {"error": "Su ficha de Odoo no tiene un ID de Discord numérico"}),

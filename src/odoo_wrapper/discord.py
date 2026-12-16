@@ -12,10 +12,10 @@
 - Nobody reads the replies: the bot never connects, so an answer stays in that conversation unseen. Every
   message therefore closes with FOOTER, saying so and naming whom to write to instead: whoever sent it, as a
   Discord mention of the id on their own employee record (sender_id). Discord shows it with the name they go
-  by there, not Odoo's legal one («Constanza Elena…» for someone everyone knows as Elena), and a click on it
-  opens their profile, so they can always be reached; a sender without an id sends nothing. It is added here,
-  so the page can neither leave it out nor change it, and as Discord's subtext («-# »), small and grey, so it
-  does not compete with the notice itself.
+  by there, not Odoo's legal one (a full name with a second given name, for someone everyone knows by a short
+  one), and a click on it opens their profile, so they can always be reached; a sender without an id sends
+  nothing. It is added here, so the page can neither leave it out nor change it, and as Discord's subtext
+  («-# »), small and grey, so it does not compete with the notice itself.
 - Under the text, a link button opens Odoo's form for a new attendance change request (request_link): the
   Approvals category found by name like team.py's requests, never by id. A link button is the one kind Discord
   lets a bot send without being told of the click, which would need the dashboard reachable from the

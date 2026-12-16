@@ -2,7 +2,7 @@
 
 - Each system's own per-user mechanism, nothing that needs an administrator: a LaunchAgent on macOS, a
   `systemd --user` unit on Linux (any system that is neither of the other two), a value under HKCU's Run key
-  on Windows. macOS and Windows 11 have run it (AGENTS.md, known limitations); Linux is supported by reading.
+  on Windows. macOS and Windows have run it (AGENTS.md, known limitations); Linux is supported by reading.
   On Windows a Run value, never a scheduled task: security software may block schtasks.exe itself, while a Run
   value is written with no program of its own.
 - On Windows `on` and `off` refuse inside a packaged app, such as the Claude desktop app, whose container would

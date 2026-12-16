@@ -349,12 +349,12 @@ Don't re-investigate these from scratch:
   no `create`/`write` on `hr.attendance`, and `hr.employee` exposes no public clock method in 18
   (`attendance_manual` and `attendance_action_change` no longer exist). The only clock path is the systray
   controller, which needs a web session, and `/web/session/authenticate` rejects API keys.
-- **Linux is supported by reading, not by running, and Windows only partly by running.** The first report
-  from Windows 11 (uv 0.13.6, Python 3.12, 2026-10-29) found no fault in the code: the install from GitHub,
-  `odoo` with no arguments, `odoo-dashboard --help`, `odoo status` without a session (it asks for the login)
-  and `--autostart on` (the Run key, and the dashboard answering on 8931) work. Login, two-factor, punching,
-  breaks, the phone mode with openssl, `odoo notices` and the management view are still unreported. The
-  first report from Linux is the test.
+- **Linux is supported by reading, not by running, and Windows only partly by running.** On Windows the install
+  with uv from GitHub, `odoo` with no arguments, `odoo-dashboard --help`, `odoo status` without a session (it asks
+  for the login) and `--autostart on` (the Run key, and the dashboard answering on 8931) have run with no fault in
+  the code, and the bundle's install runs on GitHub's Windows runner (`.github/workflows/windows.yml`). Login,
+  two-factor, punching, breaks, the phone mode with openssl, `odoo notices` and the management view have not run
+  there yet. The first run on Linux is the test.
 - **Security software on Windows may block a program for its publisher or for what it does**: an interpreter
   without a signed publisher, such as the one uv brings, and `schtasks.exe` itself, which creates scheduled tasks.
   Hence the Windows bundle, whose `python.exe` and `pythonw.exe` are python.org's, signed by the Python Software
